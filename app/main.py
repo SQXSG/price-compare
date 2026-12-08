@@ -485,76 +485,144 @@ class App:
             "port": tk.StringVar(value=str(self.cfg["port"])),
             "ext_tab_mode": tk.StringVar(value=self.cfg.get("ext_tab_mode", "tab")),
         }
-        r = 0
+        # 設定分成三區：「一般」一直展開；「比價方式與搜尋網站」「Excel 與擴充連線」按標題才展開
+        def section(title, opened):
+            box = ttk.Frame(f)
+            box.pack(fill="x", pady=(0, 6))
+            body = ttk.Frame(box, padding=(14, 4, 0, 4))
+            body.columnconfigure(1, weight=1)
+            if opened is None:  # 固定展開
+                ttk.Label(box, text=title, font=("", 10, "bold"), foreground="#305496").pack(anchor="w")
+                body.pack(fill="x")
+                return body
+            head = tk.Label(box, font=("", 10, "bold"), fg="#305496", cursor="hand2", anchor="w")
+            head.pack(fill="x")
+            state = {"open": opened}
 
-        def row(label, widget, extra=None):
-            nonlocal r
-            ttk.Label(f, text=label).grid(row=r, column=0, sticky="w", pady=3)
+            def toggle(_e=None):
+                state["open"] = not state["open"]
+                draw()
+
+            def draw():
+                head.configure(text=("▼ " if state["open"] else "▶ ") + title)
+                if state["open"]:
+                    body.pack(fill="x")
+                else:
+                    body.pack_forget()
+            head.bind("<Button-1>", toggle)
+            draw()
+            return body
+
+        rows = {}
+
+        def row(parent, label, widget, extra=None):
+            r = rows.get(parent, 0)
+            ttk.Label(parent, text=label).grid(row=r, column=0, sticky="nw", pady=3, padx=(0, 8))
             widget.grid(row=r, column=1, sticky="we", pady=3)
             if extra:
                 extra.grid(row=r, column=2, padx=4)
-            r += 1
+            rows[parent] = r + 1
 
-        row(t("language"), ttk.Combobox(f, textvariable=vars_["lang"], values=list(i18n.LANGS.values()),
-                                        state="readonly", width=14))
-        mf = ttk.Frame(f)
-        ttk.Radiobutton(mf, text=t("mode_free"), value="free",
-                        variable=vars_["mode"]).pack(anchor="w")
-        ttk.Radiobutton(mf, text=t("mode_ai"),
-                        value="ai", variable=vars_["mode"]).pack(anchor="w")
-        row(t("mode"), mf)
-        # 搜尋的網站：台灣、海外兩組勾選
+        def note(parent, text):
+            r = rows.get(parent, 0)
+            ttk.Label(parent, text=text, foreground="gray", wraplength=560, justify="left").grid(
+                row=r, column=1, sticky="w")
+            rows[parent] = r + 1
+
+        def open_dir(p=None):
+            p = p or app_dir()
+            if os.path.isdir(p):
+                open_path(p)
+            else:
+                messagebox.showerror(t("btn_settings"), t("folder_missing", p=p), parent=w)
+
+        # ---- 一般：語言、工具、版本（一直展開） ----
+        g = section(t("sec_general"), None)
+        row(g, t("language"), ttk.Combobox(g, textvariable=vars_["lang"], values=list(i18n.LANGS.values()),
+                                           state="readonly", width=14), None)
+        g.grid_slaves(row=0, column=1)[0].grid_configure(sticky="w")
+        tools = ttk.Frame(g)
+        ttk.Button(tools, text=t("open_app_dir"), command=open_dir).pack(side="left", padx=(0, 4))
+        ttk.Button(tools, text=t("open_ext_dir"), command=lambda: open_dir(extension_dir())).pack(side="left", padx=4)
+        ttk.Button(tools, text=t("ext_guide"),
+                   command=lambda: webbrowser.open(SITE + "#extension")).pack(side="left", padx=4)
+        ttk.Button(tools, text=t("make_shortcut"), command=lambda: self.make_shortcut(w)).pack(side="left", padx=4)
+        # 檢查更新用藍色、解除安裝用紅色，一眼就找得到
+        tk.Button(tools, text=t("check_update"), command=lambda: self.check_update(w), bg="#2563eb", fg="white",
+                  activebackground="#1d4ed8", activeforeground="white", relief="flat", padx=10,
+                  cursor="hand2").pack(side="left", padx=4)
+        tk.Button(tools, text=t("uninstall"), command=lambda: self.uninstall(w), bg="#dc2626", fg="white",
+                  activebackground="#b91c1c", activeforeground="white", relief="flat", padx=10,
+                  cursor="hand2").pack(side="left", padx=4)
+        row(g, t("tools"), tools)
+        ver = ttk.Label(g, text=t("version", v=VERSION), foreground="#0563C1", cursor="hand2")
+        ver.grid(row=rows[g], column=1, sticky="w", pady=(2, 0)); rows[g] += 1
+        ver.bind("<Button-1>", lambda e: webbrowser.open(SITE + "#changelog"))
+
+        # ---- 比價方式與搜尋網站（選 AI 模式才顯示 AI 的設定） ----
+        c = section(t("sec_compare"), False)
+        mf = ttk.Frame(c)
+        ttk.Radiobutton(mf, text=t("mode_free"), value="free", variable=vars_["mode"]).pack(anchor="w")
+        ttk.Radiobutton(mf, text=t("mode_ai"), value="ai", variable=vars_["mode"]).pack(anchor="w")
+        row(c, t("mode"), mf)
+        ai = ttk.Frame(c, padding=(16, 0, 0, 6))  # 縮排，看得出是 AI 模式底下的設定
+        ai.columnconfigure(1, weight=1)
+        ai_row = rows[c]; rows[c] += 1
+        row(ai, t("api_key"), ttk.Entry(ai, textvariable=vars_["api_key"], show="•", width=50))
+        note(ai, t("api_key_hint"))
+        row(ai, t("ai_model"), ttk.Combobox(ai, textvariable=vars_["model"], values=config.MODELS))
+        note(ai, t("model_hint"))
+        row(ai, t("effort"), ttk.Combobox(ai, textvariable=vars_["effort"], values=config.EFFORTS, state="readonly"))
+        row(ai, t("max_searches"), ttk.Spinbox(ai, from_=1, to=20, textvariable=vars_["max_searches"], width=6))
+        row(ai, t("country"), ttk.Entry(ai, textvariable=vars_["country"], width=6))
+
+        def show_ai(*_):
+            if vars_["mode"].get() == "ai":
+                ai.grid(row=ai_row, column=0, columnspan=3, sticky="we")
+            else:
+                ai.grid_remove()
+        vars_["mode"].trace_add("write", show_ai)
+        show_ai()
         site_vars = {}
-        sf = ttk.Frame(f)
+        sf = ttk.Frame(c)
         enabled = self.enabled_sites()
         srow = 0
         for group, label in (("tw", t("sites_tw")), ("overseas", t("sites_overseas"))):
             ttk.Label(sf, text=label, foreground="#305496").grid(row=srow, column=0, columnspan=5, sticky="w")
             srow += 1
-            names = [n for n, g, _d in shops.ALL_SITES if g == group]
+            names = [n for n, g_, _d in shops.ALL_SITES if g_ == group]
             for i, name in enumerate(names):
                 site_vars[name] = tk.BooleanVar(value=name in enabled)
                 ttk.Checkbutton(sf, text=name, variable=site_vars[name]).grid(
                     row=srow + i // 5, column=i % 5, sticky="w", padx=(0, 8))
             srow += (len(names) + 4) // 5
-        row(t("sites_label"), sf)
-        ttk.Label(f, text=t("sites_ext_hint"), foreground="gray", wraplength=560, justify="left").grid(
-            row=r, column=1, sticky="w"); r += 1
-        tf = ttk.Frame(f)
+        row(c, t("sites_label"), sf)
+        note(c, t("sites_ext_hint"))
+        tf = ttk.Frame(c)
         ttk.Radiobutton(tf, text=t("ext_tab_tab"), value="tab", variable=vars_["ext_tab_mode"]).pack(anchor="w")
         ttk.Radiobutton(tf, text=t("ext_tab_window"), value="window", variable=vars_["ext_tab_mode"]).pack(anchor="w")
-        row(t("ext_tab_mode"), tf)
-        ttk.Separator(f).grid(row=r, column=0, columnspan=3, sticky="we", pady=6); r += 1
-        ttk.Label(f, text=t("ai_only"), foreground="gray").grid(row=r, column=0, columnspan=2, sticky="w"); r += 1
-        row(t("api_key"), ttk.Entry(f, textvariable=vars_["api_key"], show="•", width=50))
-        ttk.Label(f, text=t("api_key_hint"),
-                  foreground="gray").grid(row=r, column=1, sticky="w"); r += 1
-        row(t("ai_model"), ttk.Combobox(f, textvariable=vars_["model"], values=config.MODELS))
-        ttk.Label(f, text=t("model_hint"), foreground="gray").grid(
-            row=r, column=1, sticky="w"); r += 1
-        row(t("effort"), ttk.Combobox(f, textvariable=vars_["effort"], values=config.EFFORTS, state="readonly"))
-        row(t("max_searches"), ttk.Spinbox(f, from_=1, to=20, textvariable=vars_["max_searches"], width=6))
-        row(t("country"), ttk.Entry(f, textvariable=vars_["country"], width=6))
+        row(c, t("ext_tab_mode"), tf)
+
+        # ---- Excel 與擴充連線 ----
+        x = section(t("sec_advanced"), False)
 
         def browse():
             p = filedialog.asksaveasfilename(defaultextension=".xlsx", filetypes=[("Excel", "*.xlsx")],
                                              initialfile=os.path.basename(vars_["excel_path"].get()))
             if p:
                 vars_["excel_path"].set(p)
-        ttk.Separator(f).grid(row=r, column=0, columnspan=3, sticky="we", pady=6); r += 1
-        row(t("excel_file"), ttk.Entry(f, textvariable=vars_["excel_path"], width=50),
-            ttk.Button(f, text=t("browse"), command=browse))
-        row(t("port"), ttk.Entry(f, textvariable=vars_["port"], width=8))
-
-        tok = ttk.Entry(f, width=30)
+        row(x, t("excel_file"), ttk.Entry(x, textvariable=vars_["excel_path"], width=50),
+            ttk.Button(x, text=t("browse"), command=browse))
+        row(x, t("port"), ttk.Entry(x, textvariable=vars_["port"], width=8))
+        x.grid_slaves(row=1, column=1)[0].grid_configure(sticky="w")
+        tok = ttk.Entry(x, width=30)
         tok.insert(0, self.cfg["token"])
         tok.configure(state="readonly")
 
         def copy_tok():
             self.root.clipboard_clear()
             self.root.clipboard_append(self.cfg["token"])
-        row(t("token"), tok, ttk.Button(f, text=t("copy"), command=copy_tok))
-        f.columnconfigure(1, weight=1)
+        row(x, t("token"), tok, ttk.Button(x, text=t("copy"), command=copy_tok))
 
         def save():
             try:
@@ -582,31 +650,8 @@ class App:
                 messagebox.showinfo(t("btn_settings"), i18n.T["lang_restart"][list(i18n.LANGS).index(new["lang"])], parent=w)
             w.destroy()
 
-        def open_dir(p=None):
-            p = p or app_dir()
-            if os.path.isdir(p):
-                open_path(p)
-            else:
-                messagebox.showerror(t("btn_settings"), t("folder_missing", p=p), parent=w)
-
-        tools = ttk.Frame(f)
-        ttk.Button(tools, text=t("open_app_dir"), command=open_dir).pack(side="left", padx=(0, 4))
-        ttk.Button(tools, text=t("open_ext_dir"), command=lambda: open_dir(extension_dir())).pack(side="left", padx=4)
-        ttk.Button(tools, text=t("ext_guide"),
-                   command=lambda: webbrowser.open(SITE + "#extension")).pack(side="left", padx=4)
-        ttk.Button(tools, text=t("make_shortcut"), command=lambda: self.make_shortcut(w)).pack(side="left", padx=4)
-        ttk.Button(tools, text=t("check_update"), command=lambda: self.check_update(w)).pack(side="left", padx=4)
-        # 紅色，讓刪除功能一眼就看得到
-        tk.Button(tools, text=t("uninstall"), command=lambda: self.uninstall(w), bg="#dc2626", fg="white",
-                  activebackground="#b91c1c", activeforeground="white", relief="flat", padx=10,
-                  cursor="hand2").pack(side="left", padx=4)
-        row(t("tools"), tools)
-        ver = ttk.Label(f, text=t("version", v=VERSION), foreground="#0563C1", cursor="hand2")
-        ver.grid(row=r, column=1, sticky="w", pady=(4, 0)); r += 1
-        ver.bind("<Button-1>", lambda e: webbrowser.open(SITE + "#changelog"))
-
         btns = ttk.Frame(f)
-        btns.grid(row=r, column=0, columnspan=3, pady=(10, 0))
+        btns.pack(pady=(8, 0))
         ttk.Button(btns, text=t("save"), command=save).pack(side="left", padx=4)
         ttk.Button(btns, text=t("cancel"), command=w.destroy).pack(side="left", padx=4)
 

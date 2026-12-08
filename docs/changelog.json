@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.3.3",
+    "date": "2026-12-09",
+    "zh": [
+      "設定畫面分成三區：「一般」（語言、工具，一直展開）、「比價方式與搜尋網站」、「Excel 與擴充連線」，後兩區按標題才展開",
+      "選「AI 模式」時才顯示 API 金鑰等 AI 設定",
+      "「檢查更新」按鈕改成藍色"
+    ],
+    "en": [
+      "Settings are split into three sections: General (language and tools, always open), Compare mode and sites, and Excel and extension connection; click a title to expand the last two",
+      "AI settings such as the API key only appear when AI mode is selected",
+      "The \"Check for updates\" button is now blue"
+    ],
+    "vi": [
+      "Cài đặt chia thành ba phần: Chung (ngôn ngữ và công cụ, luôn mở), Chế độ so sánh và trang web, Excel và kết nối tiện ích; nhấn vào tiêu đề để mở hai phần sau",
+      "Cài đặt AI như API key chỉ hiện khi chọn chế độ AI",
+      "Nút \"Kiểm tra cập nhật\" giờ có màu xanh"
+    ]
+  },
+  {
     "version": "1.3.2",
     "date": "2026-12-08",
     "zh": [
