@@ -28,24 +28,35 @@ HEADS = {
            ["Thời gian", "Sản phẩm", "Trang web", "Tên trên trang", "Giá", "Tiền tệ", "So với giá gốc",
             "Giống/Tương tự", "Còn hàng", "Ghi chú", "Link"]),
 }
-SUMMARY_WIDTHS = [17, 40, 13, 13, 13, 11, 8, 11, 15, 10, 40, 40, 30]
-DETAIL_WIDTHS = [17, 40, 15, 40, 11, 8, 11, 12, 8, 30, 30]
-SUMMARY_COLS, DETAIL_COLS = 13, 11
+# 1.2.4 新增的欄位放在最後面，舊的 Excel 檔也能直接接著寫
+EXTRA = {
+    "zh_tw": (["原商品單價", "單位"], ["總數量", "單價", "單位", "單價比原商品(%)"]),
+    "en": (["Original unit price", "Unit"], ["Total quantity", "Unit price", "Unit", "Unit price vs. original (%)"]),
+    "vi": (["Đơn giá gốc", "Đơn vị"], ["Tổng số lượng", "Đơn giá", "Đơn vị", "Đơn giá so với gốc (%)"]),
+}
+for _k in HEADS:
+    HEADS[_k] = (HEADS[_k][0] + EXTRA[_k][0], HEADS[_k][1] + EXTRA[_k][1])
+SUMMARY_WIDTHS = [17, 40, 13, 13, 13, 11, 8, 11, 15, 10, 40, 40, 30, 12, 8]
+DETAIL_WIDTHS = [17, 40, 15, 40, 11, 8, 11, 12, 8, 30, 30, 10, 10, 8, 14]
+SUMMARY_COLS, DETAIL_COLS = 13, 11  # 網址所在的欄（加超連結用）
 
 
 def _pending_file() -> Path:
     return config_dir() / "pending_rows.json"
 
 
-def _new_sheet(wb, title, head, widths):
-    ws = wb.create_sheet(title)
-    ws.append(head)
-    for i, h in enumerate(head, 1):
-        c = ws.cell(row=1, column=i)
+def _style_head(ws, head, widths, start=1):
+    for i in range(start, len(head) + 1):
+        c = ws.cell(row=1, column=i, value=head[i - 1])
         c.font = Font(bold=True, color="FFFFFF")
         c.fill = PatternFill("solid", fgColor="305496")
         c.alignment = Alignment(horizontal="center")
         ws.column_dimensions[c.column_letter].width = widths[i - 1]
+
+
+def _new_sheet(wb, title, head, widths):
+    ws = wb.create_sheet(title)
+    _style_head(ws, head, widths)
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     return ws
@@ -60,7 +71,14 @@ def _open(path: str):
     # 已經有任何語言的工作表就沿用，避免換語言後分成兩份
     found = next((names for names in SHEETS.values() if names[0] in wb.sheetnames and names[1] in wb.sheetnames), None)
     if found:
-        return wb, wb[found[0]], wb[found[1]]
+        ws_s, ws_d = wb[found[0]], wb[found[1]]
+        # 舊檔案缺新欄位的標題就補上（用原本工作表的語言）
+        lang = next(k for k, v in SHEETS.items() if v == found)
+        for ws, head, widths in ((ws_s, HEADS[lang][0], SUMMARY_WIDTHS), (ws_d, HEADS[lang][1], DETAIL_WIDTHS)):
+            have = sum(1 for c in ws[1] if c.value not in (None, ""))
+            if have < len(head):
+                _style_head(ws, head, widths, start=have + 1)
+        return wb, ws_s, ws_d
     lang = current()
     ws_s = _new_sheet(wb, SHEETS[lang][0], HEADS[lang][0], SUMMARY_WIDTHS)
     ws_d = _new_sheet(wb, SHEETS[lang][1], HEADS[lang][1], DETAIL_WIDTHS)
@@ -82,6 +100,7 @@ def build_rows(result: dict, when: datetime | None = None) -> dict:
         best["price"] if best else None, best.get("site", "") if best else "",
         (best["price"] - base) if best and isinstance(base, (int, float)) else None,
         spec_txt, result.get("summary", ""), p.get("url", ""),
+        round(p["unit_price"], 4) if p.get("unit_price") else None, p.get("unit", "") if p.get("unit_price") else "",
     ]
     details = []
     for o in offers:
@@ -90,6 +109,9 @@ def build_rows(result: dict, when: datetime | None = None) -> dict:
         details.append([
             when, p.get("name", ""), o.get("site", ""), o.get("title", ""), o.get("price"),
             o.get("currency", ""), diff, o.get("match", ""), stock, o.get("note", ""), o.get("url", ""),
+            round(o["price"] / o["unit_price"]) if o.get("unit_price") else None,
+            round(o["unit_price"], 4) if o.get("unit_price") else None, o.get("unit") or "",
+            round(o["unit_pct"], 1) if o.get("unit_pct") is not None else None,
         ])
     return {"summary": summary, "details": details}
 

@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 
 import matcher
+import unitprice
 import product as productmod
 import shops
 from i18n import t
@@ -111,8 +112,18 @@ def compare(page: dict, log=print, bridge=None) -> dict:
         o.pop("_score", None)
         o["_same"] = o.pop("_same", False)
 
+    unitprice.annotate({"product": prod, "offers": offers})
     same = [o for o in offers if o["_same"] and o.get("price")]
-    if same:
+    # 包裝數量不同時（例如整箱 vs 一袋），用單價找最便宜
+    unit_same = [o for o in same if o.get("unit_pct") is not None]
+    if unit_same and prod["price"] and any(
+            unitprice.quantity(o["title"]) != unitprice.quantity(prod["name"]) for o in unit_same):
+        best = min(unit_same, key=lambda o: o["unit_price"])
+        u = unitprice.fmt_unit(best["unit_price"], best["unit"])
+        pct = best["unit_pct"]
+        summary = (t("sum_unit_cheaper", site=best["site"], u=u, p=f"{-pct:.0f}") if pct < -0.5
+                   else t("sum_unit_orig_best", u=unitprice.fmt_unit(prod["unit_price"], prod["unit"])))
+    elif same:
         best = min(same, key=lambda o: o["price"])
         if prod["price"]:
             d = best["price"] - prod["price"]

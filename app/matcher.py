@@ -15,13 +15,16 @@ ACCESSORY = ["保護殼", "保護套", "保護貼", "玻璃貼", "手機殼", "�
              "替換", "耳塞", "耳套", "貼膜", "支架", "轉接", "配件", "掛繩", "清潔", "包膜", "濾網", "濾芯",
              "case", "cover", "滑鼠墊", "腕托", "鍵帽", "保護膜", "底座", "收納包", "副廠", "相容", "適用"]
 UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|瓶|件|組|代|抽|張|捲|公升|毫升|公克|公斤)"
-SPEC_RE = re.compile(r"(\d+(?:\.\d+)?)\s*" + UNITS + r"(?![a-z])")
+SPEC_RE = re.compile(r"(\d+(?:\.\d+)?)\s*" + UNITS + r"(?![a-wyz])")  # 「90抽x10包」的 x 不算單位的一部分
 LATIN_RE = re.compile(r"[a-z0-9][a-z0-9\-./+]*[a-z0-9]|[a-z0-9]")
 CJK_RE = re.compile(r"[一-鿿]+")
 COLORS = ["黑", "白", "銀", "金色", "玫瑰金", "香檳金", "灰", "藍", "紅", "綠", "粉", "紫", "黃", "橘", "棕", "咖啡", "米色", "沙漠", "鈦",
           "black", "white", "silver", "gold", "gray", "grey", "blue", "red", "green", "pink", "purple"]
 VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", "neo", "fe", "x", "s", "e",
-            "標準版", "豪華版", "旗艦版", "青春版", "輕量版"}
+            "標準版", "豪華版", "旗艦版", "青春版", "輕量版",
+            # 日用品的系列名稱：同品牌同規格，但厚度、觸感不同就是不同商品（例如五月花「厚棒」vs「新柔韌」）
+            "厚棒", "加厚", "超厚", "柔韌", "舒敏", "超柔", "極柔", "柔膚", "輕柔", "細柔", "超吸", "無香", "抗菌",
+            "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|\d+[a-z]{1,2}\d*x\d+")
 
 
@@ -124,7 +127,9 @@ def model_codes(s: str) -> set:
 
 def specs(s: str) -> dict:
     d = {}
-    for v, u in SPEC_RE.findall(norm(s)):
+    raw = unicodedata.normalize("NFKC", s or "")
+    n = norm(re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), raw))
+    for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
     return d
 

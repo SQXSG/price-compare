@@ -17,6 +17,7 @@ import ext_bridge
 import local_server
 import scraper
 import shortcut
+import unitprice
 from version import VERSION
 from i18n import t
 import i18n
@@ -110,7 +111,7 @@ class App:
 
         cols = ("site", "title", "price", "diff", "match", "stock", "note")
         heads = tuple(t(k) for k in ("col_site", "col_title", "col_price", "col_diff", "col_match", "col_stock", "col_note"))
-        widths = (110, 330, 80, 80, 70, 50, 220)
+        widths = (110, 300, 80, 140, 70, 50, 200)
         frame = ttk.Frame(self.root)
         frame.pack(fill="both", expand=True, padx=8)
         self.tree = ttk.Treeview(frame, columns=cols, show="headings")
@@ -175,6 +176,7 @@ class App:
                 else:
                     say(t("searching"))
                     result = compare_free.compare(page, log=say, bridge=self.bridge)
+                unitprice.annotate(result)  # 算單價（AI 模式的結果也一樣）
                 ok, msg = excel_log.append_result(self.cfg["excel_path"], result)
                 self.ui.put(("result", result))
                 say(msg if ok else "⚠ " + msg)
@@ -208,6 +210,7 @@ class App:
         self.root.after(150, self._drain_ui)
 
     def show_result(self, r: dict):
+        unitprice.annotate(r)
         p = r.get("product", {})
         base = p.get("price")
         fmt = lambda v: "" if v is None else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
@@ -215,7 +218,8 @@ class App:
         spec_txt = "；".join(f"{k}:{v}" for k, v in specs.items()) if isinstance(specs, dict) else str(specs)
         self.prod_var.set(
             f"{p.get('name', '')}　{p.get('brand', '')} {p.get('model', '')}\n"
-            + t("price_line", site=p.get('site', ''), price=fmt(base), cur=p.get('currency', ''), specs=spec_txt) + "\n"
+            + t("price_line", site=p.get('site', ''), price=fmt(base), cur=p.get('currency', ''), specs=spec_txt)
+            + (f"　{t('sort_unit')}：{unitprice.fmt_unit(p['unit_price'], p['unit'])}" if p.get("unit_price") else "") + "\n"
             + t("summary_line", s=r.get('summary', ''))
         )
         self.base = base
@@ -227,6 +231,23 @@ class App:
         price, base = o.get("price"), self.base
         return price - base if isinstance(price, (int, float)) and isinstance(base, (int, float)) else None
 
+    @staticmethod
+    def _unit_key(o):
+        """單價排序：能跟原商品比的用百分比；不能比的用單價本身；都沒有就排最後。"""
+        if o.get("pct") is not None:
+            return o["pct"]
+        return o.get("unit_price")
+
+    def _unit_text(self, o):
+        """「0.226/抽 (+4%)」；看不出數量的商品顯示價差「+44 (+2%)」"""
+        fmt = lambda v: f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
+        pct = o.get("pct")
+        pct_txt = "" if pct is None else f" ({pct:+.0f}%)"
+        if o.get("unit_price") is not None:
+            return unitprice.fmt_unit(o["unit_price"], o["unit"]) + pct_txt
+        diff = self._diff(o)
+        return "" if diff is None else ("+" if diff > 0 else "") + fmt(diff) + pct_txt
+
     def set_sort(self, key):
         """按同一個排序鈕切換方向；換一種排序時從「由低到高」開始。"""
         if key == self.sort_key:
@@ -237,7 +258,7 @@ class App:
         self.render_rows()
 
     def _sort_labels(self):
-        names = {"price": t("col_price"), "diff": t("col_diff"), "site": t("col_site")}
+        names = {"price": t("col_price"), "diff": t("sort_unit"), "site": t("col_site")}
         arrow = "↑" if self.sort_asc else "↓"
         for k, b in self.sort_btns.items():
             if k == self.sort_key:
@@ -263,7 +284,7 @@ class App:
             order = self._site_order()
             rank = {sname: i for i, sname in enumerate(order)}
             return sorted(offers, key=lambda o: (rank[o.get("site", "")], price(o) is None, price(o) or 0))
-        val = price if self.sort_key == "price" else self._diff
+        val = price if self.sort_key == "price" else self._unit_key
         have = [o for o in offers if val(o) is not None]
         none = [o for o in offers if val(o) is None]  # 沒有價格的永遠排最後
         return sorted(have, key=val, reverse=not self.sort_asc) + none
@@ -287,8 +308,7 @@ class App:
                 self.row_urls[iid] = self.links[o[1]]
                 continue
             price = o.get("price")
-            diff = self._diff(o)
-            diff_txt = "" if diff is None else ("+" if diff > 0 else "") + fmt(diff)
+            diff_txt = self._unit_text(o)
             stock = {True: t("yes"), False: t("no")}.get(o.get("in_stock"), "")
             iid = self.tree.insert("", "end", values=(
                 o.get("site", ""), o.get("title", ""), fmt(price), diff_txt,

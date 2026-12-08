@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.2.4",
+    "date": "2026-12-08",
+    "zh": [
+      "「比原價」改成「單價（比原商品）」：從標題算出總數量（例如 6袋/箱(90抽x10包/袋) = 5400 抽），顯示每抽、每 ml、每 g 的價格和差幾 %，整箱、多入組也能公平比較",
+      "排序的「比原價」改成「單價」；結論在包裝數量不同時改用單價判斷誰最便宜",
+      "Excel 新增總數量、單價、單位、單價比原商品欄位（舊的 Excel 檔會自動補上欄位）",
+      "比對會區分同品牌的不同系列（例如五月花「厚棒」和「新柔韌」、「舒敏」），不會再混在一起",
+      "修正「90抽x10包」這種寫法的規格沒被讀到的問題"
+    ],
+    "en": [
+      "\"vs. original\" is now \"Unit price (vs. original)\": the total quantity is worked out from the title (e.g. 6 bags/box (90 sheets x 10 packs/bag) = 5400 sheets) and the price per sheet, ml or g is shown with the % difference, so boxes and multipacks compare fairly",
+      "Sorting by \"vs. original\" is now sorting by unit price; when pack sizes differ, the summary picks the cheapest by unit price",
+      "Excel: new columns for total quantity, unit price, unit and unit price vs. original (added automatically to existing files)",
+      "Matching now tells apart different product lines from the same brand (e.g. \"thick\" vs \"soft\" tissues)",
+      "Fixed specs written like \"90 sheets x10 packs\" not being read"
+    ],
+    "vi": [
+      "\"So với giá gốc\" đổi thành \"Đơn giá (so với gốc)\": tính tổng số lượng từ tiêu đề (vd. 6 túi/thùng (90 tờ x 10 gói/túi) = 5400 tờ) và hiện giá mỗi tờ, mỗi ml hoặc mỗi g kèm % chênh lệch, nên hàng thùng và gói nhiều cái so sánh công bằng",
+      "Sắp xếp theo \"so với giá gốc\" đổi thành theo đơn giá; khi số lượng đóng gói khác nhau, kết luận chọn nơi rẻ nhất theo đơn giá",
+      "Excel: thêm cột tổng số lượng, đơn giá, đơn vị và đơn giá so với gốc (tự thêm vào file cũ)",
+      "So khớp phân biệt các dòng sản phẩm khác nhau cùng hãng (vd. khăn giấy \"dày\" và \"mềm\")",
+      "Sửa lỗi không đọc được thông số viết kiểu \"90 tờ x10 gói\""
+    ]
+  },
+  {
     "version": "1.2.3",
     "date": "2026-12-08",
     "zh": [
