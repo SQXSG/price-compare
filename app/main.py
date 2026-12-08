@@ -447,7 +447,7 @@ class App:
         updater.run_installer(path)
         # 關閉程式，安裝程式才能覆蓋檔案；裝好後會自動重新打開。
         # 一定要確實結束整個程式：以前只關視窗，Windows 上程式還留在背景，安裝程式關不掉它就放棄安裝了
-        self.root.after(300, self._exit_now)
+        self.root.after(200, self._exit_now)
 
     def _exit_now(self):
         try:

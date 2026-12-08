@@ -65,6 +65,13 @@ def download(info: dict, progress=None) -> str:
 def run_installer(path: str):
     """執行安裝程式（只顯示進度條，不必按下一步）。呼叫後程式要自己關閉，檔案才能被覆蓋。"""
     log = os.path.join(os.path.dirname(path), "install.log")  # 安裝失敗時可以看原因
-    subprocess.Popen([path, "/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART",
-                      "/CLOSEAPPLICATIONS", "/UPDATE=1", f"/LOG={log}"], close_fds=True)
+    args = ["/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART", "/CLOSEAPPLICATIONS",
+            "/UPDATE=1", f"/LOG={log}"]
+    if os.name == "nt":
+        # 先讓本程式完全結束，等 3 秒再啟動安裝程式；否則安裝程式一開始就看到程式還在，會判定關不掉而放棄
+        cmd = f'ping -n 4 127.0.0.1 >nul & start "" "{path}" ' + " ".join(f'"{a}"' for a in args)
+        subprocess.Popen(f'cmd /c {cmd}', close_fds=True,
+                         creationflags=0x08000000 | 0x00000200)  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+    else:
+        subprocess.Popen([path] + args, close_fds=True)
     return log
