@@ -1,0 +1,62 @@
+"""設定檔讀寫：存放在 %APPDATA%\\PriceCompare\\config.json（非 Windows 則在 ~/.pricecompare）。"""
+import json
+import os
+import secrets
+from pathlib import Path
+
+APP_NAME = "PriceCompare"
+
+MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+EFFORTS = ["low", "medium", "high"]
+
+
+def config_dir() -> Path:
+    base = os.environ.get("APPDATA")
+    d = Path(base) / APP_NAME if base else Path.home() / ".pricecompare"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def default_excel_path() -> str:
+    docs = Path.home() / "Documents"
+    if not docs.exists():
+        docs = Path.home()
+    return str(docs / "價格比對紀錄.xlsx")
+
+
+DEFAULTS = {
+    "mode": "free",             # free = 免金鑰直接搜尋；ai = Claude API
+    "api_key": "",              # 留空則使用環境變數 ANTHROPIC_API_KEY
+    "model": MODELS[0],
+    "effort": "medium",
+    "excel_path": "",
+    "port": 52525,
+    "token": "",                # 瀏覽器擴充配對碼
+    "country": "TW",            # 搜尋地區（影響搜尋結果）
+    "max_searches": 8,
+}
+
+
+def load() -> dict:
+    path = config_dir() / "config.json"
+    cfg = dict(DEFAULTS)
+    if path.exists():
+        try:
+            cfg.update(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    changed = False
+    if not cfg.get("token"):
+        cfg["token"] = secrets.token_urlsafe(12)
+        changed = True
+    if not cfg.get("excel_path"):
+        cfg["excel_path"] = default_excel_path()
+        changed = True
+    if changed:
+        save(cfg)
+    return cfg
+
+
+def save(cfg: dict) -> None:
+    path = config_dir() / "config.json"
+    path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")

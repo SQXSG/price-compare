@@ -1,0 +1,86 @@
+"""各購物網站的搜尋。每個函式回傳 [{site, title, price, url}]。
+網站改版時只需要修改這個檔案對應的函式。"""
+import re
+from urllib.parse import urljoin
+
+import requests
+from bs4 import BeautifulSoup
+
+from product import to_price
+from scraper import UA
+
+HEADERS = {"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8"}
+TIMEOUT = 15
+
+
+def search_pchome(q: str) -> list:
+    r = requests.get(
+        "https://ecshweb.pchome.com.tw/search/v3.3/all/results",
+        params={"q": q, "page": 1, "sort": "rnk/dc"}, headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    out = []
+    for p in (r.json().get("prods") or [])[:20]:
+        pid = p.get("Id")
+        if not pid:
+            continue
+        out.append({"site": "PChome 24h", "title": p.get("name", ""),
+                    "price": to_price(p.get("price")), "url": f"https://24h.pchome.com.tw/prod/{pid}"})
+    return out
+
+
+def search_momo(q: str) -> list:
+    body = {"host": "momoshop", "flag": "searchEngine",
+            "data": {"searchValue": q, "curPage": "1", "priceS": "0", "priceE": "9999999", "searchType": "1"}}
+    r = requests.post("https://apisearch.momoshop.com.tw/momoSearchCloud/moec/textSearch",
+                      json=body, headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    items = ((r.json().get("rtnSearchData") or {}).get("goodsInfoList")) or []
+    out = []
+    for g in items[:20]:
+        code = g.get("goodsCode") or g.get("goodsId") or g.get("i_code")
+        price = g.get("goodsPrice") or g.get("SALE_PRICE")
+        if isinstance(price, str):
+            price = price.split("(")[0]
+        out.append({"site": "momo購物網", "title": g.get("goodsName", ""), "price": to_price(price),
+                    "url": f"https://www.momoshop.com.tw/goods/GoodsDetail.jsp?i_code={code}" if code
+                    else "https://www.momoshop.com.tw/search/searchShop.jsp?keyword=" + q})
+    return out
+
+
+_YAHOO_PRICE = re.compile(r"\$\s*\|?\s*(\d{1,3}(?:,\d{3})+|\d+)(?=\||$|\d+折)")
+
+
+def parse_yahoo(html: str) -> list:
+    soup = BeautifulSoup(html, "html.parser")
+    out, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = urljoin("https://tw.buy.yahoo.com/", a["href"])
+        if "/gdsale/" not in href or href in seen:
+            continue
+        strings = [s.strip() for s in a.stripped_strings]
+        title = max((s for s in strings if not s.startswith("$")), key=len, default="")
+        img = a.find("img", alt=True)
+        if img and len(img["alt"]) > len(title):
+            title = img["alt"]
+        m = _YAHOO_PRICE.search("|".join(strings))
+        if not title:
+            continue
+        seen.add(href)
+        out.append({"site": "Yahoo購物中心", "title": title,
+                    "price": to_price(m.group(1)) if m else None, "url": href})
+    return out[:20]
+
+
+def search_yahoo(q: str) -> list:
+    r = requests.get("https://tw.buy.yahoo.com/search/product", params={"p": q},
+                     headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    return parse_yahoo(r.text)
+
+
+# 網站名稱 → (搜尋函式, 網址關鍵字：原商品就在這個網站時用來排除自己)
+SHOPS = {
+    "PChome 24h": (search_pchome, "pchome.com.tw"),
+    "momo購物網": (search_momo, "momoshop.com.tw"),
+    "Yahoo購物中心": (search_yahoo, "buy.yahoo.com"),
+}

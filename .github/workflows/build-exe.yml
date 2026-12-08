@@ -1,0 +1,26 @@
+name: 打包 Windows exe
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm --onefile --windowed --name PriceCompare --paths app app/main.py
+      - name: 打包下載檔（exe + 瀏覽器擴充 + 說明）
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item dist/PriceCompare.exe "out/價格比對.exe"
+          Copy-Item -Recurse extension out/瀏覽器擴充
+          Copy-Item 使用說明.txt out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 價格比對-Windows
+          path: out

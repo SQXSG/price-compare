@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "價格比對小幫手",
+  "version": "1.0.0",
+  "description": "把目前的商品網頁送到「價格比對」桌面程式，由 AI 找其他網站的價格。",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "送去比價" },
+  "options_page": "options.html"
+}
