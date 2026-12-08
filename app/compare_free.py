@@ -10,6 +10,7 @@ from i18n import t
 
 SAME, SIMILAR = 0.70, 0.45
 PER_SITE = 3
+VARIANTS_PER_SITE = 2
 
 
 class CompareError(Exception):
@@ -88,37 +89,45 @@ def ext_searcher(bridge, site, tpl, domain):
     return fn
 
 
-def _search_site(name, fn, queries, prod, log, failed=None):
-    best = {}
-    for q in queries[:2] if failed is not None else queries:
+def _search_site(name, fn, queries, prod, log, failed, ext=False):
+    """failed[name] 記錄沒有結果的原因：login / none（擴充沒回應）/ error / unread（讀不到商品）/ nomatch（沒有相同商品）"""
+    best, raw = {}, 0
+    for q in queries[:2] if ext else queries:
         try:
             items = fn(q)
         except NeedLogin:
             log(t("ext_login", site=name))
-            failed.add(name)
+            failed[name] = "login"
             return []
         except NoExtension:
             log(t("ext_none", site=name))
-            failed.add(name)
+            failed[name] = "none"
             return []
         except Exception as e:  # 單一網站失敗不影響其他網站
-            if failed is not None:
-                failed.add(name)
+            failed[name] = "error"
             log(t("site_fail", site=name, e=type(e).__name__))
             return []
+        raw += len(items)
         for it in items:
             if not it.get("title") or it["url"].rstrip("/") == prod["url"].rstrip("/"):
                 continue
-            s, note = matcher.score(prod, it["title"], it.get("price"))
+            s, note, kind = matcher.classify(prod, it["title"], it.get("price"))
             note = "; ".join(x for x in (note, it.get("extra_note", "")) if x)
             if s >= SIMILAR and (it["url"] not in best or best[it["url"]]["_score"] < s):
-                best[it["url"]] = {**it, "_score": s, "note": note,
-                                   "match": t("same") if s >= SAME else t("similar"), "_same": s >= SAME, "currency": "TWD", "in_stock": None}
+                group = "variant" if kind.startswith("variant") else "same" if s >= SAME else "similar"
+                label = t(kind) if group == "variant" else t(group)
+                best[it["url"]] = {**it, "_score": s, "note": note, "match": label, "group": group,
+                                   "_same": group == "same", "currency": "TWD", "in_stock": it.get("in_stock")}
         # 第一個關鍵字已經找到「相同」商品，就不用再試下一個
         if any(v["_same"] for v in best.values()):
             break
     ranked = sorted(best.values(), key=lambda v: (-v["_score"], v.get("price") or 1e12))
-    return ranked[:PER_SITE]
+    if not ranked:
+        failed[name] = "nomatch" if raw else "unread"
+    # 每個網站：相同／相近的最多 3 筆，同品牌不同容量的另外最多 2 筆
+    main = [v for v in ranked if v["group"] != "variant"][:PER_SITE]
+    other = sorted((v for v in ranked if v["group"] == "variant"), key=lambda v: v.get("price") or 1e12)[:VARIANTS_PER_SITE]
+    return main + other
 
 
 def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> dict:
@@ -146,11 +155,11 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
                 ext_sites[name] = ext_searcher(bridge, name, tpl, shops.BROWSER_DOMAINS[name])
         if ext_sites:
             log(t("ext_searching", sites="、".join(ext_sites)))
-    failed = set()
+    failed = {}
     with ThreadPoolExecutor(max_workers=len(shops.SHOPS) + len(ext_sites) + 1) as ex:
-        futs = {name: ex.submit(_search_site, name, fn, queries, prod, log)
+        futs = {name: ex.submit(_search_site, name, fn, queries, prod, log, failed)
                 for name, (fn, _domain) in shops.SHOPS.items() if on(name)}
-        futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed)
+        futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed, True)
                      for name, fn in ext_sites.items()})
         done = [0]
         progress("searching", 0, len(futs))
@@ -163,10 +172,8 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
         offers = []
         for name, f in futs.items():
             found = f.result()
-            if name not in failed:
+            if failed.get(name) not in ("login", "none", "error"):
                 log(t("site_found", site=name, n=len(found)))
-            if name in ext_sites and not found:
-                failed.add(name)  # 擴充沒找到相符的商品，保留連結讓使用者自己看
             offers.extend(found)
     progress("organizing", len(futs), len(futs))
     for o in offers:
@@ -203,7 +210,16 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
         summary = t("sum_none")
     for o in offers:
         o.pop("_same", None)
-    # 擴充沒搜到（沒裝、要登入、逾時）的網站，保留「在瀏覽器搜尋」連結
-    links = {name: tpl.format(q=quote(queries[0])) for name, tpl in shops.BROWSER_SEARCH.items()
-             if on(name) and (name not in ext_sites or name in failed)}
-    return {"product": prod, "offers": offers, "summary": summary, "search_links": links}
+    # 沒有結果的網站（沒裝擴充、要登入、讀不到、沒有相同商品）保留「在瀏覽器搜尋」連結，並註明原因
+    links, reasons = {}, {}
+    for name, tpl in shops.SEARCH_PAGES.items():
+        if not on(name):
+            continue
+        if name in failed:
+            reasons[name] = failed[name]
+        elif name in shops.BROWSER_SEARCH and name not in ext_sites:
+            reasons[name] = "none"
+        else:
+            continue
+        links[name] = tpl.format(q=quote(queries[0]))
+    return {"product": prod, "offers": offers, "summary": summary, "search_links": links, "link_reasons": reasons}

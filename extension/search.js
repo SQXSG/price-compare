@@ -125,13 +125,19 @@ async function runTask(task) {
   try {
     tabId = await openTab(task.url, task.mode);
     const start = Date.now();
-    let prev = -1, stable = 0, loaded = false;
-    while (Date.now() - start < LOAD_TIMEOUT) {
+    let prev = -1, stable = 0, loaded = false, checking = 0;
+    while (Date.now() - start < LOAD_TIMEOUT + (checking ? 8000 : 0)) {
       await sleep(1000);
       let r;
       try {
         [{ result: r }] = await chrome.scripting.executeScript({ target: { tabId }, func: readResults, args: [MAX_ITEMS] });
       } catch (e) { continue; } // 還在載入
+      if (r.status === "checking") {
+        // 檢查頁：多等一下讓它自己通過；8 秒還沒過就跟登入一樣，把分頁切到前面讓使用者完成
+        checking = checking || Date.now();
+        if (Date.now() - checking < 8000) continue;
+        r = { status: "login", items: [] };
+      }
       loaded = true;
       if (r.status === "login") {
         result = { id: task.id, status: "login", items: [] };
@@ -159,6 +165,11 @@ function readResults(max) {
   // 登入或驗證頁：交給使用者處理
   if (/\/buyer\/login|\/verify\/|captcha|punish|\/login\b|_____tmd_____/i.test(path) || /^login\./.test(host)) {
     return { status: "login", items: [] };
+  }
+  // 「請稍候」之類的瀏覽器檢查頁（例如 Cloudflare）：通常幾秒內會自己通過，太久就交給使用者
+  if (/^(請稍候|Just a moment|Attention Required|請稍等)/i.test(document.title) ||
+      document.querySelector("#challenge-form, #cf-challenge-running, .cf-turnstile, iframe[src*='challenges.cloudflare.com']")) {
+    return { status: "checking", items: [] };
   }
   const SITES = [
     [/shopee\.tw$/, /-i\.\d+\.\d+|\/product\/\d+\/\d+/],

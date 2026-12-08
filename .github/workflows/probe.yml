@@ -1,8 +1,7 @@
-name: probe-sites
+name: probe-match
 on:
   push:
-    paths: ["tools/probe_sites.py", ".github/workflows/probe.yml"]
-  workflow_dispatch:
+    paths: ["tools/probe_match.py", ".github/workflows/probe.yml"]
 jobs:
   probe:
     runs-on: windows-latest
@@ -10,6 +9,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install playwright && python -m playwright install chromium
-      - run: python tools/probe_sites.py
+      - run: pip install -r requirements.txt
+      - run: python tools/probe_match.py
         env: {PYTHONIOENCODING: utf-8}
+      - uses: actions/upload-artifact@v4
+        with: {name: probe-data, path: probe_data.json}

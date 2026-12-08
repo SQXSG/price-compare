@@ -288,7 +288,12 @@ class App:
         self.base = base
         self.offers = list(r.get("offers", []))
         self.links = r.get("search_links") or {}
+        self.link_reasons = r.get("link_reasons") or {}
         self.render_rows()
+
+    def _link_text(self, site):
+        reason = getattr(self, "link_reasons", {}).get(site)
+        return t("link_" + reason) if reason in ("login", "none", "unread", "nomatch", "error") else t("search_in_browser")
 
     def _diff(self, o):
         price, base = o.get("price"), self.base
@@ -346,11 +351,20 @@ class App:
             # 同一個購物網排在一起，網站裡面再由便宜到貴
             order = self._site_order()
             rank = {sname: i for i, sname in enumerate(order)}
-            return sorted(offers, key=lambda o: (rank[o.get("site", "")], price(o) is None, price(o) or 0))
+            return sorted(offers, key=lambda o: (rank[o.get("site", "")], self._group(o), price(o) is None, price(o) or 0))
         val = price if self.sort_key == "price" else self._unit_key
-        have = [o for o in offers if val(o) is not None]
-        none = [o for o in offers if val(o) is None]  # 沒有價格的永遠排最後
-        return sorted(have, key=val, reverse=not self.sort_asc) + none
+        out = []
+        # 先列相同／相近的商品，再列「同品牌・不同容量」，各自依選的方式排序
+        for g in (0, 1):
+            part = [o for o in offers if self._group(o) == g]
+            have = [o for o in part if val(o) is not None]
+            none = [o for o in part if val(o) is None]  # 沒有價格的排在那一類最後
+            out += sorted(have, key=val, reverse=not self.sort_asc) + none
+        return out
+
+    @staticmethod
+    def _group(o):
+        return 1 if o.get("group") == "variant" else 0
 
     def render_rows(self):
         fmt = lambda v: "" if v is None else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
@@ -367,7 +381,7 @@ class App:
         for o in rows:
             if isinstance(o, tuple):
                 iid = self.tree.insert("", "end", values=(
-                    o[1], t("search_in_browser"), "", "", "", "", ""), tags=("link",))
+                    o[1], self._link_text(o[1]), "", "", "", "", ""), tags=("link",))
                 self.row_urls[iid] = self.links[o[1]]
                 continue
             price = o.get("price")
@@ -375,9 +389,10 @@ class App:
             stock = {True: t("yes"), False: t("no")}.get(o.get("in_stock"), "")
             iid = self.tree.insert("", "end", values=(
                 o.get("site", ""), o.get("title", ""), fmt(price), diff_txt,
-                o.get("match", ""), stock, o.get("note", "")))
+                o.get("match", ""), stock, o.get("note", "")), tags=("variant",) if self._group(o) else ())
             self.row_urls[iid] = o.get("url", "")
         self.tree.tag_configure("link", foreground="#0563C1")
+        self.tree.tag_configure("variant", foreground="#6b7280")
 
     def _open_row(self, _e):
         sel = self.tree.selection()

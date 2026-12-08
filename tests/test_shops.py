@@ -40,6 +40,42 @@ def test_ruten():
     assert out[0]["url"] == "https://www.ruten.com.tw/item/show?22644067413469"
 
 
+def test_etmall():
+    data = {"SearchProductResult": {"products": [
+        {"id": 7969817, "title": "【ADATA 威剛】UV320 64GB USB3.2 隨身碟 白色", "pageLink": "/i/7969817",
+         "marketingPrice": "299", "finalPrice": "259", "haveStocks": True},
+        {"id": 3167148, "title": "Kingston 金士頓 64GB DataTraveler Kyson", "pageLink": None,
+         "finalPrice": "495", "haveStocks": False}]}}
+    orig = shops.requests.get
+    shops.requests.get = lambda url, params=None, **kw: Resp(data)
+    try:
+        out = shops.search_etmall("USB 隨身碟 64GB")
+    finally:
+        shops.requests.get = orig
+    assert out[0] == {"site": "東森購物", "title": "【ADATA 威剛】UV320 64GB USB3.2 隨身碟 白色", "price": 259.0,
+                      "url": "https://www.etmall.com.tw/i/7969817", "in_stock": True}
+    assert out[1]["url"] == "https://www.etmall.com.tw/i/3167148" and out[1]["in_stock"] is False
+
+
+def test_link_reasons():
+    import compare_free
+    saved = dict(shops.SHOPS)
+    shops.SHOPS.clear()
+    shops.SHOPS["東森購物"] = (lambda q: [{"site": "東森購物", "title": "完全不同的東西 衛生紙", "price": 99.0,
+                                          "url": "https://www.etmall.com.tw/i/1"}], "etmall.com.tw")
+    shops.SHOPS["PChome 24h"] = (lambda q: [], "pchome")
+    page = {"url": "https://x.example/p", "title": "SanDisk Ultra USB 3.0 隨身碟 64GB", "html": "",
+            "jsonld": [{"@type": "Product", "name": "SanDisk Ultra USB 3.0 隨身碟 64GB", "offers": {"price": "300"}}],
+            "meta": {}, "text": "", "fetch_error": "", "hint": {}}
+    try:
+        r = compare_free.compare(page, log=lambda m: None, bridge=None, sites={"東森購物", "PChome 24h", "博客來"})
+    finally:
+        shops.SHOPS.clear()
+        shops.SHOPS.update(saved)
+    assert r["link_reasons"] == {"東森購物": "nomatch", "博客來": "none"}, r["link_reasons"]
+    assert set(r["search_links"]) == {"東森購物", "博客來"}
+
+
 def test_site_lists_consistent():
     names = {n for n, _g, _d in shops.ALL_SITES}
     assert set(shops.SHOPS) | set(shops.BROWSER_SEARCH) == names
