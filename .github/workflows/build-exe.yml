@@ -87,7 +87,9 @@ jobs:
           if (-not (Test-Path (Join-Path $ext "manifest.json"))) { throw "桌面沒有擴充資料夾" }
           if ((Split-Path $ext -Parent) -ne $desk) { throw "擴充資料夾不在桌面" }
           # 模擬程式內「檢查更新」：再裝一次（/UPDATE=1），裝完應該自動打開程式、擴充資料夾還在
-          Start-Process out/PriceCompare-Setup.exe -ArgumentList "/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART", "/UPDATE=1" -Wait
+          # 不能用 -Wait：它會連自動打開的程式一起等，永遠等不完；只等安裝程式本身結束
+          $setup = Start-Process out/PriceCompare-Setup.exe -ArgumentList "/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART", "/UPDATE=1" -PassThru
+          if (-not $setup.WaitForExit(300000)) { throw "更新安裝超過 5 分鐘" }
           $p = $null
           for ($i = 0; $i -lt 20 -and -not $p; $i++) { Start-Sleep 1; $p = Get-Process PriceCompare -ErrorAction SilentlyContinue }
           if (-not $p) { throw "更新安裝後沒有自動打開程式" }
