@@ -64,5 +64,7 @@ def download(info: dict, progress=None) -> str:
 
 def run_installer(path: str):
     """執行安裝程式（只顯示進度條，不必按下一步）。呼叫後程式要自己關閉，檔案才能被覆蓋。"""
+    log = os.path.join(os.path.dirname(path), "install.log")  # 安裝失敗時可以看原因
     subprocess.Popen([path, "/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART",
-                      "/CLOSEAPPLICATIONS", "/UPDATE=1"], close_fds=True)
+                      "/CLOSEAPPLICATIONS", "/UPDATE=1", f"/LOG={log}"], close_fds=True)
+    return log

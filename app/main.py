@@ -73,6 +73,9 @@ class App:
         self._build()
         self._start_server()
         root.after(1500, self._after_update)
+        # 自動測試用：PC_AUTO_UPDATE=1 時不跳對話框，直接下載並安裝最新版（只在 CI 使用）
+        if os.environ.get("PC_AUTO_UPDATE") == "1":
+            root.after(500, self._auto_update_test)
         threading.Thread(target=self._worker, daemon=True).start()
         root.after(150, self._drain_ui)
         if sys.platform == "win32" and getattr(sys, "frozen", False) and not self.cfg.get("shortcut_asked") \
@@ -428,6 +431,15 @@ class App:
                 call(lambda: (dlg.destroy(), messagebox.showerror(t("check_update"), t("update_fail", e=e))))
                 return
             call(lambda: self._install_update(path))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _auto_update_test(self):
+        os.environ.pop("PC_AUTO_UPDATE", None)  # 不要傳給裝好後重新打開的程式
+
+        def work():
+            info = updater.latest()
+            path = updater.download(info)
+            self.ui.put(("call", lambda: self._install_update(path)))
         threading.Thread(target=work, daemon=True).start()
 
     def _install_update(self, path):

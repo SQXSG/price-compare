@@ -86,6 +86,24 @@ jobs:
           Write-Output "extension: $ext"
           if (-not (Test-Path (Join-Path $ext "manifest.json"))) { throw "桌面沒有擴充資料夾" }
           if ((Split-Path $ext -Parent) -ne $desk) { throw "擴充資料夾不在桌面" }
+          # 真的用程式內的更新流程：打開已安裝的程式，讓它下載 GitHub 上的最新版並安裝
+          $exe = Join-Path $app "PriceCompare.exe"
+          $before = (Get-Item $exe).LastWriteTime
+          $env:PC_AUTO_UPDATE = "1"
+          $old = Start-Process $exe -PassThru
+          Remove-Item Env:PC_AUTO_UPDATE
+          $done = $false
+          for ($i = 0; $i -lt 180 -and -not $done; $i++) {
+            Start-Sleep 1
+            $new = Get-Process PriceCompare -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $old.Id }
+            if ($old.HasExited -and $new -and (Get-Item $exe).LastWriteTime -ne $before) { $done = $true }
+          }
+          Get-ChildItem $env:TEMP -Recurse -Filter install.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "== $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+          Write-Output "old exited: $($old.HasExited); exe updated: $((Get-Item $exe).LastWriteTime -ne $before)"
+          Get-Process PriceCompare -ErrorAction SilentlyContinue | Format-Table Id, StartTime
+          if (-not $done) { throw "程式內更新沒有成功" }
+          Get-Process PriceCompare -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
           # 模擬程式內「檢查更新」：再裝一次（/UPDATE=1），裝完應該自動打開程式、擴充資料夾還在
           # 不能用 -Wait：它會連自動打開的程式一起等，永遠等不完；只等安裝程式本身結束
           $setup = Start-Process out/PriceCompare-Setup.exe -ArgumentList "/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NOCANCEL", "/NORESTART", "/UPDATE=1" -PassThru
