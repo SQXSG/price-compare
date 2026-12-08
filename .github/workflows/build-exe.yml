@@ -13,10 +13,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 設定版本號（VERSION 檔 + 打包次數）
+      - name: 設定版本號（VERSION 檔）
         shell: pwsh
         run: |
-          $v = "$((Get-Content VERSION -Raw).Trim()).${{ github.run_number }}"
+          $v = (Get-Content VERSION -Raw).Trim()
           "APP_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           "VERSION = `"$v`"" | Out-File -Encoding utf8 app/version.py
           Write-Output "version $v"
@@ -87,5 +87,9 @@ jobs:
           $e = (Get-Content docs/changelog.json -Raw -Encoding utf8 | ConvertFrom-Json)[0]
           $notes = "## v$($e.version)`n`n" + (($e.zh | ForEach-Object { "- $_" }) -join "`n") + "`n`n" + (($e.en | ForEach-Object { "- $_" }) -join "`n") + "`n`n" + (($e.vi | ForEach-Object { "- $_" }) -join "`n") + "`n`nhttps://sqxsg.github.io/price-compare/"
           $notes | Out-File -Encoding utf8 notes.md
+          # 同一個版本號重新打包時，取代原本的發佈
+          gh release view "v$env:APP_VERSION" 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release delete "v$env:APP_VERSION" --yes --cleanup-tag }
+          $global:LASTEXITCODE = 0
           gh release create "v$env:APP_VERSION" out/PriceCompare-Setup.exe out/PriceCompare-Setup.zip `
             --title "v$env:APP_VERSION" --latest --notes-file notes.md
