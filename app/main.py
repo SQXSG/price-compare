@@ -288,7 +288,12 @@ class App:
         self.base = base
         self.offers = list(r.get("offers", []))
         self.links = r.get("search_links") or {}
+        self.link_reasons = r.get("link_reasons") or {}
         self.render_rows()
+
+    def _link_text(self, site):
+        reason = getattr(self, "link_reasons", {}).get(site)
+        return t("link_" + reason) if reason in ("login", "none", "unread", "nomatch", "error") else t("search_in_browser")
 
     def _diff(self, o):
         price, base = o.get("price"), self.base
@@ -367,7 +372,7 @@ class App:
         for o in rows:
             if isinstance(o, tuple):
                 iid = self.tree.insert("", "end", values=(
-                    o[1], t("search_in_browser"), "", "", "", "", ""), tags=("link",))
+                    o[1], self._link_text(o[1]), "", "", "", "", ""), tags=("link",))
                 self.row_urls[iid] = self.links[o[1]]
                 continue
             price = o.get("price")

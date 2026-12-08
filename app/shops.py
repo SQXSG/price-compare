@@ -102,6 +102,21 @@ def search_ruten(q: str) -> list:
     return out
 
 
+def search_etmall(q: str) -> list:
+    """東森：搜尋頁本身讀取的公開 JSON（不用開瀏覽器）。"""
+    r = requests.get("https://www.etmall.com.tw/Search/Get", params={"Keyword": q},
+                     headers={**HEADERS, "Accept": "application/json"}, timeout=TIMEOUT)
+    r.raise_for_status()
+    out = []
+    for p in ((r.json().get("SearchProductResult") or {}).get("products") or [])[:20]:
+        link = p.get("pageLink") or (f"/i/{p['id']}" if p.get("id") else "")
+        if not link:
+            continue
+        out.append({"site": "東森購物", "title": p.get("title", ""), "price": to_price(p.get("finalPrice")),
+                    "url": urljoin("https://www.etmall.com.tw/", link), "in_stock": p.get("haveStocks")})
+    return out
+
+
 # 這些網站擋程式搜尋：由瀏覽器擴充搜尋，擴充沒回應時提供「在瀏覽器搜尋」的連結
 BROWSER_SEARCH = {
     "momo購物網": "https://www.momoshop.com.tw/search/searchShop.jsp?keyword={q}",
@@ -109,12 +124,11 @@ BROWSER_SEARCH = {
     "樂天市場": "https://www.rakuten.com.tw/search/{q}/",
     "博客來": "https://search.books.com.tw/search/query/key/{q}/cat/all",
     "friDay購物": "https://ec-w.shopping.friday.tw/aisearch?keyword={q}",
-    "東森購物": "https://www.etmall.com.tw/Search?keyword={q}",
     "淘寶": "https://s.taobao.com/search?q={q}",
 }
 
 BROWSER_DOMAINS = {"momo購物網": "momoshop.com.tw", "蝦皮購物": "shopee.tw", "樂天市場": "rakuten.com.tw",
-                   "博客來": "books.com.tw", "friDay購物": "friday.tw", "東森購物": "etmall.com.tw",
+                   "博客來": "books.com.tw", "friDay購物": "friday.tw",
                    "淘寶": ("taobao.com", "tmall.com")}
 
 # 網站名稱 → (搜尋函式, 網址關鍵字：原商品就在這個網站時用來排除自己)
@@ -122,7 +136,11 @@ SHOPS = {
     "PChome 24h": (search_pchome, "pchome.com.tw"),
     "Yahoo購物中心": (search_yahoo, "buy.yahoo.com"),
     "露天拍賣": (search_ruten, "ruten.com.tw"),
+    "東森購物": (search_etmall, "etmall.com.tw"),
 }
+
+# 沒找到相同商品時，讓使用者自己看搜尋結果的網頁
+SEARCH_PAGES = {**BROWSER_SEARCH, "東森購物": "https://www.etmall.com.tw/Search?keyword={q}"}
 
 # 設定裡的勾選清單：(網站, 分組, 預設勾選)
 ALL_SITES = [
