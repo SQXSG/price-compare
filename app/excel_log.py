@@ -9,20 +9,35 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from config import config_dir
 
-SUMMARY_SHEET = "查詢紀錄"
-DETAIL_SHEET = "比價明細"
-SUMMARY_HEAD = ["時間", "商品名稱", "品牌", "型號", "原網站", "原價格", "幣別",
-                "最低價", "最低價網站", "價差", "規格", "結論", "原網址"]
-DETAIL_HEAD = ["時間", "商品名稱", "網站", "網站上的標題", "價格", "幣別",
-               "比原價", "相同/相近", "有貨", "備註", "網址"]
-WIDTHS = {"商品名稱": 40, "網站上的標題": 40, "規格": 40, "結論": 40, "原網址": 30, "網址": 30, "備註": 30}
+from i18n import current, t
+
+SHEETS = {  # 語言 → (查詢紀錄, 比價明細)
+    "zh_tw": ("查詢紀錄", "比價明細"),
+    "en": ("Searches", "Offers"),
+    "vi": ("Lịch sử tìm", "Chi tiết giá"),
+}
+HEADS = {
+    "zh_tw": (["時間", "商品名稱", "品牌", "型號", "原網站", "原價格", "幣別", "最低價", "最低價網站", "價差", "規格", "結論", "原網址"],
+              ["時間", "商品名稱", "網站", "網站上的標題", "價格", "幣別", "比原價", "相同/相近", "有貨", "備註", "網址"]),
+    "en": (["Time", "Product", "Brand", "Model", "Original site", "Original price", "Currency", "Lowest price",
+            "Lowest at", "Difference", "Specs", "Summary", "Original URL"],
+           ["Time", "Product", "Site", "Title on site", "Price", "Currency", "vs. original", "Same/Similar",
+            "In stock", "Note", "URL"]),
+    "vi": (["Thời gian", "Sản phẩm", "Hãng", "Mẫu", "Trang gốc", "Giá gốc", "Tiền tệ", "Giá thấp nhất",
+            "Nơi rẻ nhất", "Chênh lệch", "Thông số", "Kết luận", "Link gốc"],
+           ["Thời gian", "Sản phẩm", "Trang web", "Tên trên trang", "Giá", "Tiền tệ", "So với giá gốc",
+            "Giống/Tương tự", "Còn hàng", "Ghi chú", "Link"]),
+}
+SUMMARY_WIDTHS = [17, 40, 13, 13, 13, 11, 8, 11, 15, 10, 40, 40, 30]
+DETAIL_WIDTHS = [17, 40, 15, 40, 11, 8, 11, 12, 8, 30, 30]
+SUMMARY_COLS, DETAIL_COLS = 13, 11
 
 
 def _pending_file() -> Path:
     return config_dir() / "pending_rows.json"
 
 
-def _new_sheet(wb, title, head):
+def _new_sheet(wb, title, head, widths):
     ws = wb.create_sheet(title)
     ws.append(head)
     for i, h in enumerate(head, 1):
@@ -30,7 +45,7 @@ def _new_sheet(wb, title, head):
         c.font = Font(bold=True, color="FFFFFF")
         c.fill = PatternFill("solid", fgColor="305496")
         c.alignment = Alignment(horizontal="center")
-        ws.column_dimensions[c.column_letter].width = WIDTHS.get(h, 13)
+        ws.column_dimensions[c.column_letter].width = widths[i - 1]
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     return ws
@@ -42,8 +57,13 @@ def _open(path: str):
     else:
         wb = Workbook()
         wb.remove(wb.active)
-    ws_s = wb[SUMMARY_SHEET] if SUMMARY_SHEET in wb.sheetnames else _new_sheet(wb, SUMMARY_SHEET, SUMMARY_HEAD)
-    ws_d = wb[DETAIL_SHEET] if DETAIL_SHEET in wb.sheetnames else _new_sheet(wb, DETAIL_SHEET, DETAIL_HEAD)
+    # 已經有任何語言的工作表就沿用，避免換語言後分成兩份
+    found = next((names for names in SHEETS.values() if names[0] in wb.sheetnames and names[1] in wb.sheetnames), None)
+    if found:
+        return wb, wb[found[0]], wb[found[1]]
+    lang = current()
+    ws_s = _new_sheet(wb, SHEETS[lang][0], HEADS[lang][0], SUMMARY_WIDTHS)
+    ws_d = _new_sheet(wb, SHEETS[lang][1], HEADS[lang][1], DETAIL_WIDTHS)
     return wb, ws_s, ws_d
 
 
@@ -66,7 +86,7 @@ def build_rows(result: dict, when: datetime | None = None) -> dict:
     details = []
     for o in offers:
         diff = (o["price"] - base) if isinstance(o.get("price"), (int, float)) and isinstance(base, (int, float)) else None
-        stock = {True: "有", False: "無"}.get(o.get("in_stock"), "")
+        stock = {True: t("yes"), False: t("no")}.get(o.get("in_stock"), "")
         details.append([
             when, p.get("name", ""), o.get("site", ""), o.get("title", ""), o.get("price"),
             o.get("currency", ""), diff, o.get("match", ""), stock, o.get("note", ""), o.get("url", ""),
@@ -95,18 +115,19 @@ def append_result(path: str, result: dict) -> tuple[bool, str]:
         wb, ws_s, ws_d = _open(path)
         for rows in rows_list:
             ws_s.append(rows["summary"])
-            _link(ws_s, ws_s.max_row, len(SUMMARY_HEAD))
+            _link(ws_s, ws_s.max_row, SUMMARY_COLS)
             for d in rows["details"]:
                 ws_d.append(d)
-                _link(ws_d, ws_d.max_row, len(DETAIL_HEAD))
+                _link(ws_d, ws_d.max_row, DETAIL_COLS)
         for ws in (ws_s, ws_d):
             ws.auto_filter.ref = ws.dimensions
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         wb.save(path)
     except PermissionError:
         pf.write_text(json.dumps(rows_list, ensure_ascii=False), encoding="utf-8")
-        return False, "Excel 檔案正在被開啟，結果已暫存，關閉 Excel 後下次比價會自動補寫"
+        return False, t("excel_locked")
     if pf.exists():
         pf.unlink()
-    extra = f"（含先前暫存的 {len(rows_list) - 1} 筆）" if len(rows_list) > 1 else ""
-    return True, f"已寫入 Excel{extra}"
+    if len(rows_list) > 1:
+        return True, t("excel_saved_pending", n=len(rows_list) - 1)
+    return True, t("excel_saved")

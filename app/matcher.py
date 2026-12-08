@@ -3,6 +3,8 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
+from i18n import t
+
 NOISE = [
     "限時", "免運", "現貨", "公司貨", "原廠", "官方", "旗艦店", "正品", "保固", "特價", "熱銷", "新品",
     "最新", "獨家", "全新", "快速出貨", "預購", "下殺", "買一送一", "加購", "贈品", "好禮", "折價券",
@@ -137,42 +139,42 @@ def score(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str]:
             s = min(1.0, s + 0.35)
         elif cc:
             s *= 0.55
-            notes.append("型號不同")
+            notes.append(t("n_model"))
 
     on, cn = norm(o_name), norm(cand_title)
     forms = brand_forms(orig.get("brand", "")) or brand_forms(
         clean_name(o_name).split(" ")[0] if " " in clean_name(o_name) else "")
     if forms and not model_hit and not any(f in cn for f in forms):
         s *= 0.6
-        notes.append("品牌可能不同")
+        notes.append(t("n_brand"))
 
     o_col = {c for c in COLORS if c in on}
     c_col = {c for c in COLORS if c in cn}
     o_col.discard("鈦"); c_col.discard("鈦")
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
-        notes.append("顏色不同")
+        notes.append(t("n_color"))
 
     ov = {t for t in LATIN_RE.findall(on) if t in VARIANTS} | {w for w in VARIANTS if not w.isascii() and w in on}
     cv = {t for t in LATIN_RE.findall(cn) if t in VARIANTS} | {w for w in VARIANTS if not w.isascii() and w in cn}
     if ov != cv and (ov | cv) - {"x", "s", "e"}:
         s *= 0.75
-        notes.append("版本可能不同")
+        notes.append(t("n_version"))
 
     os_, cs = specs(o_name), specs(cand_title)
     diff = [u for u in os_ if u in cs and not (os_[u] & cs[u])]
     if diff:
         s *= 0.6
-        notes.append("規格不同：" + "、".join(
-            f"{'/'.join(f'{v:g}' for v in sorted(cs[u]))}{u}" for u in diff))
+        notes.append(t("n_spec", s="、".join(
+            f"{'/'.join(f'{v:g}' for v in sorted(cs[u]))}{u}" for u in diff)))
 
     acc = [w for w in ACCESSORY if w in cn and w not in on]
     if acc:
         s *= 0.3
-        notes.append("可能是配件")
+        notes.append(t("n_accessory"))
 
     op = orig.get("price")
     if op and cand_price and cand_price < op * 0.3:
         s *= 0.5
-        notes.append("價格差異過大")
-    return round(s, 3), "；".join(notes)
+        notes.append(t("n_price"))
+    return round(s, 3), "; ".join(notes)

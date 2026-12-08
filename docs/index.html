@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>價格比對 Price Compare</title>
+<style>
+  :root { --c: #305496; --bg: #f6f8fb; --tx: #1f2937; --mut: #6b7280; --pay: #c2410c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--tx); background: #fff; line-height: 1.7; }
+  header { background: var(--c); color: #fff; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; flex-wrap: wrap; gap: 10px; }
+  nav .brand { font-weight: 700; font-size: 20px; }
+  nav .links a { color: #fff; text-decoration: none; margin-right: 16px; opacity: .9; }
+  .langs button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; padding: 3px 9px; cursor: pointer; margin-left: 4px; }
+  .langs button.on { background: #fff; color: var(--c); }
+  .hero { padding: 40px 0 50px; }
+  .hero h1 { font-size: 34px; margin: 0 0 8px; }
+  .hero p { font-size: 18px; opacity: .95; margin: 0 0 24px; }
+  .btn { display: inline-block; background: #fff; color: var(--c); padding: 12px 22px; border-radius: 6px; font-weight: 700; text-decoration: none; margin: 0 10px 10px 0; }
+  .btn.ghost { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
+  .ver { font-size: 14px; opacity: .85; }
+  section { padding: 36px 0; border-bottom: 1px solid #e5e7eb; }
+  section:nth-child(even) { background: var(--bg); }
+  h2 { color: var(--c); margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  ol li, ul li { margin-bottom: 6px; }
+  code, kbd { background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: 14px; }
+  .pay { display: inline-block; background: var(--pay); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; vertical-align: middle; margin-left: 8px; }
+  .note { border-left: 4px solid var(--pay); background: #fff7ed; padding: 10px 14px; border-radius: 4px; }
+  .tip { border-left: 4px solid var(--c); background: #eef2fb; padding: 10px 14px; border-radius: 4px; }
+  footer { color: var(--mut); font-size: 14px; padding: 24px 0 40px; }
+  [data-l] { display: none; }
+  html[lang="zh-Hant"] [data-l="zh"], html[lang="en"] [data-l="en"], html[lang="vi"] [data-l="vi"] { display: revert; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <div class="brand"><span data-l="zh">價格比對</span><span data-l="en">Price Compare</span><span data-l="vi">So sánh giá</span></div>
+      <div class="links">
+        <a href="#download"><span data-l="zh">下載</span><span data-l="en">Download</span><span data-l="vi">Tải về</span></a>
+        <a href="#guide"><span data-l="zh">使用教學</span><span data-l="en">Guide</span><span data-l="vi">Hướng dẫn</span></a>
+        <a href="#api"><span data-l="zh">Claude API 金鑰</span><span data-l="en">Claude API key</span><span data-l="vi">Claude API key</span></a>
+      </div>
+      <div class="langs">
+        <button data-set="zh-Hant">繁中</button><button data-set="en">EN</button><button data-set="vi">VI</button>
+      </div>
+    </nav>
+    <div class="hero">
+      <h1>
+        <span data-l="zh">貼上網址，自動幫你比價</span>
+        <span data-l="en">Paste a link, get prices from other stores</span>
+        <span data-l="vi">Dán link, tự động so sánh giá</span>
+      </h1>
+      <p>
+        <span data-l="zh">讀取商品網頁，自動到其他購物網站找同一個商品，結果整理到 Excel。免費、不需要帳號。</span>
+        <span data-l="en">Reads a product page, finds the same product on other shopping sites and saves the results to Excel. Free, no account needed.</span>
+        <span data-l="vi">Đọc trang sản phẩm, tìm cùng sản phẩm trên các trang mua sắm khác và lưu kết quả vào Excel. Miễn phí, không cần tài khoản.</span>
+      </p>
+      <a class="btn" id="dl-exe" href="https://github.com/SQXSG/price-compare/releases/latest/download/PriceCompare-Setup.exe">
+        <span data-l="zh">⬇ 下載 Windows 安裝程式</span><span data-l="en">⬇ Download for Windows</span><span data-l="vi">⬇ Tải cho Windows</span>
+      </a>
+      <a class="btn ghost" href="https://github.com/SQXSG/price-compare/releases/latest/download/PriceCompare-Setup.zip">
+        <span data-l="zh">壓縮檔 (.zip)</span><span data-l="en">Zip file</span><span data-l="vi">File nén (.zip)</span>
+      </a>
+      <div class="ver" id="ver">Windows 10 / 11</div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2><span data-l="zh">功能</span><span data-l="en">Features</span><span data-l="vi">Tính năng</span></h2>
+    <div class="grid">
+      <div class="card">
+        <h3><span data-l="zh">🔎 自動找同款</span><span data-l="en">🔎 Finds the same product</span><span data-l="vi">🔎 Tìm đúng sản phẩm</span></h3>
+        <span data-l="zh">依型號、規格、品牌、顏色比對，標示「相同」或「相近」，自動排除保護殼等配件。</span>
+        <span data-l="en">Matches by model, specs, brand and color; marks results as "Same" or "Similar" and filters out accessories.</span>
+        <span data-l="vi">So khớp theo mẫu, thông số, hãng và màu; đánh dấu "Giống" hoặc "Tương tự" và loại bỏ phụ kiện.</span>
+      </div>
+      <div class="card">
+        <h3><span data-l="zh">📊 自動記錄到 Excel</span><span data-l="en">📊 Saves to Excel</span><span data-l="vi">📊 Lưu vào Excel</span></h3>
+        <span data-l="zh">每次比價都會存進 Excel，含價差與商品連結，方便追蹤價格。</span>
+        <span data-l="en">Every comparison is saved to Excel with price differences and links.</span>
+        <span data-l="vi">Mỗi lần so sánh đều được lưu vào Excel kèm chênh lệch giá và link.</span>
+      </div>
+      <div class="card">
+        <h3><span data-l="zh">🧩 瀏覽器擴充</span><span data-l="en">🧩 Browser extension</span><span data-l="vi">🧩 Tiện ích trình duyệt</span></h3>
+        <span data-l="zh">在 Chrome / Edge 商品頁按一下就送去比價，momo、蝦皮也能用。</span>
+        <span data-l="en">Send any product page from Chrome / Edge with one click, including sites that block programs.</span>
+        <span data-l="vi">Gửi trang sản phẩm từ Chrome / Edge chỉ với một cú nhấp, kể cả các trang chặn chương trình.</span>
+      </div>
+      <div class="card">
+        <h3><span data-l="zh">🤖 AI 模式（選用）</span><span data-l="en">🤖 AI mode (optional)</span><span data-l="vi">🤖 Chế độ AI (tùy chọn)</span><span class="pay" data-l="zh">付費</span><span class="pay" data-l="en">Paid</span><span class="pay" data-l="vi">Có phí</span></h3>
+        <span data-l="zh">填入自己的 Claude API 金鑰後，AI 可以搜尋整個網路的任何網站。</span>
+        <span data-l="en">With your own Claude API key, AI can search any site on the web.</span>
+        <span data-l="vi">Với Claude API key của bạn, AI có thể tìm trên mọi trang web.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2><span data-l="zh">下載與安裝</span><span data-l="en">Download &amp; install</span><span data-l="vi">Tải về và cài đặt</span></h2>
+    <ol data-l="zh">
+      <li>按上方「下載 Windows 安裝程式」（或下載壓縮檔後打開）。</li>
+      <li>雙擊 <code>PriceCompare-Setup.exe</code>，先選擇語言：<b>繁體中文 / English / Tiếng Việt</b>。</li>
+      <li>確認安裝位置後按「安裝」，預設會勾選「建立桌面圖示」。</li>
+      <li>安裝完成後，桌面會出現「價格比對」捷徑，雙擊就能使用。</li>
+    </ol>
+    <ol data-l="en">
+      <li>Click "Download for Windows" above (or download the zip and open it).</li>
+      <li>Double-click <code>PriceCompare-Setup.exe</code> and choose a language: <b>繁體中文 / English / Tiếng Việt</b>.</li>
+      <li>Confirm the install folder and click "Install". "Create a desktop shortcut" is checked by default.</li>
+      <li>When it finishes, a "Price Compare" shortcut appears on your desktop.</li>
+    </ol>
+    <ol data-l="vi">
+      <li>Nhấn "Tải cho Windows" ở trên (hoặc tải file nén rồi mở ra).</li>
+      <li>Nhấp đúp <code>PriceCompare-Setup.exe</code> và chọn ngôn ngữ: <b>繁體中文 / English / Tiếng Việt</b>.</li>
+      <li>Xác nhận thư mục cài đặt và nhấn "Cài đặt". Mục "Tạo biểu tượng trên màn hình" được chọn sẵn.</li>
+      <li>Sau khi xong, lối tắt "So sánh giá" sẽ xuất hiện trên màn hình.</li>
+    </ol>
+    <p class="tip">
+      <span data-l="zh">如果出現藍色的「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章，不是病毒。</span>
+      <span data-l="en">If you see a blue "Windows protected your PC" screen, click "More info" → "Run anyway". The app is not code-signed; it is not a virus.</span>
+      <span data-l="vi">Nếu thấy màn hình xanh "Windows đã bảo vệ PC của bạn", nhấn "Thông tin thêm" → "Vẫn chạy". Ứng dụng chưa có chữ ký số, không phải virus.</span>
+    </p>
+  </div>
+</section>
+
+<section id="guide">
+  <div class="wrap">
+    <h2><span data-l="zh">使用教學</span><span data-l="en">How to use</span><span data-l="vi">Cách sử dụng</span></h2>
+    <h3><span data-l="zh">1. 比價</span><span data-l="en">1. Compare</span><span data-l="vi">1. So sánh</span></h3>
+    <ol data-l="zh">
+      <li>複製商品網址，貼到程式最上面的欄位，按「開始比價」。可以連續貼多個，會依序處理。</li>
+      <li>約 10～30 秒後，結果會依價格由低到高排列。「相同」是同型號同規格，「相近」請看備註（例如顏色、版本不同）。</li>
+      <li>雙擊任一列會打開那個商品頁。最下面的藍字列可以直接在瀏覽器搜尋 momo、蝦皮。</li>
+    </ol>
+    <ol data-l="en">
+      <li>Copy a product link, paste it into the box at the top and click "Compare". You can queue several links.</li>
+      <li>After 10–30 seconds, results are sorted from cheapest. "Same" = same model and specs; for "Similar" check the note (e.g. different color or version).</li>
+      <li>Double-click a row to open that page. The blue rows at the bottom search momo / Shopee in your browser.</li>
+    </ol>
+    <ol data-l="vi">
+      <li>Sao chép link sản phẩm, dán vào ô trên cùng và nhấn "So sánh". Có thể dán nhiều link liên tiếp.</li>
+      <li>Sau 10–30 giây, kết quả được xếp từ rẻ nhất. "Giống" = cùng mẫu và thông số; với "Tương tự" hãy xem ghi chú (ví dụ khác màu, khác phiên bản).</li>
+      <li>Nhấp đúp vào một dòng để mở trang đó. Các dòng chữ xanh ở cuối dùng để tìm momo / Shopee trong trình duyệt.</li>
+    </ol>
+    <h3><span data-l="zh">2. Excel 紀錄</span><span data-l="en">2. Excel log</span><span data-l="vi">2. Lưu Excel</span></h3>
+    <p>
+      <span data-l="zh">每次結果自動存到「文件」資料夾的 Excel 檔，按「開啟 Excel」查看。Excel 開著時結果會先暫存，關閉後下次比價自動補寫。</span>
+      <span data-l="en">Results are saved automatically to an Excel file in your Documents folder; click "Open Excel" to view it. If the file is open, results are kept and written next time.</span>
+      <span data-l="vi">Kết quả tự động lưu vào file Excel trong thư mục Documents; nhấn "Mở Excel" để xem. Nếu file đang mở, kết quả được giữ lại và ghi vào lần sau.</span>
+    </p>
+    <h3><span data-l="zh">3. 瀏覽器擴充（momo、蝦皮必用）</span><span data-l="en">3. Browser extension</span><span data-l="vi">3. Tiện ích trình duyệt</span></h3>
+    <ol data-l="zh">
+      <li>Chrome 網址列輸入 <code>chrome://extensions</code>（Edge 為 <code>edge://extensions</code>），打開「開發人員模式」。</li>
+      <li>按「載入未封裝項目」，選安裝資料夾裡的 <code>extension</code>（開始功能表的「瀏覽器擴充」可直接打開這個資料夾）。</li>
+      <li>在自動打開的設定頁，貼上程式「設定」裡的「擴充配對碼」，按「儲存並測試連線」。</li>
+      <li>之後在商品頁點擴充圖示 →「送這個網頁去比價」（程式要開著）。蝦皮要求登入時，先在瀏覽器登入。</li>
+    </ol>
+    <ol data-l="en">
+      <li>Open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>) and turn on "Developer mode".</li>
+      <li>Click "Load unpacked" and choose the <code>extension</code> folder in the install folder (the Start menu entry "Browser extension" opens it).</li>
+      <li>In the options page that opens, paste the "Extension pairing code" from the app's Settings and click "Save and test".</li>
+      <li>On any product page, click the extension icon → "Send this page to compare" (the app must be running).</li>
+    </ol>
+    <ol data-l="vi">
+      <li>Mở <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>) và bật "Chế độ nhà phát triển".</li>
+      <li>Nhấn "Tải tiện ích đã giải nén" và chọn thư mục <code>extension</code> trong thư mục cài đặt (mục "Tiện ích trình duyệt" trong menu Start sẽ mở thư mục này).</li>
+      <li>Trong trang tùy chọn hiện ra, dán "Mã ghép nối tiện ích" từ Cài đặt của ứng dụng và nhấn "Lưu và kiểm tra".</li>
+      <li>Trên trang sản phẩm, nhấn biểu tượng tiện ích → "Gửi trang này để so sánh" (ứng dụng phải đang chạy).</li>
+    </ol>
+  </div>
+</section>
+
+<section id="api">
+  <div class="wrap">
+    <h2>
+      <span data-l="zh">Claude API 金鑰（AI 模式）</span><span data-l="en">Claude API key (AI mode)</span><span data-l="vi">Claude API key (chế độ AI)</span>
+      <span class="pay" data-l="zh">付費</span><span class="pay" data-l="en">Paid</span><span class="pay" data-l="vi">Có phí</span>
+    </h2>
+    <p class="note">
+      <span data-l="zh"><b>一般使用完全不需要金鑰。</b>AI 模式是選用功能，Claude API 依使用量收費，費用由金鑰的擁有者支付，與 Claude.ai 的訂閱分開計算。</span>
+      <span data-l="en"><b>You don't need a key for normal use.</b> AI mode is optional. The Claude API is billed by usage to the key owner, separately from any Claude.ai subscription.</span>
+      <span data-l="vi"><b>Dùng bình thường không cần key.</b> Chế độ AI là tùy chọn. Claude API tính phí theo mức sử dụng cho chủ sở hữu key, tách biệt với gói Claude.ai.</span>
+    </p>
+    <h3><span data-l="zh">申請步驟</span><span data-l="en">How to get a key</span><span data-l="vi">Cách lấy key</span></h3>
+    <ol data-l="zh">
+      <li>到 <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> 註冊或登入 Claude Console。</li>
+      <li>在 Billing 頁面加值（預付使用額度）。建議同時設定每月花費上限。</li>
+      <li>到 API Keys 頁面按「Create Key」，複製以 <code>sk-ant-</code> 開頭的金鑰（只會顯示一次）。</li>
+      <li>打開程式「設定」→ 比價方式選「AI 模式」→ 貼上金鑰 → 儲存。</li>
+    </ol>
+    <ol data-l="en">
+      <li>Sign up or log in to the Claude Console at <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a>.</li>
+      <li>Add credits on the Billing page (prepaid). Setting a monthly spend limit is recommended.</li>
+      <li>On the API Keys page, click "Create Key" and copy the key starting with <code>sk-ant-</code> (shown only once).</li>
+      <li>In the app, open Settings → Mode: "AI mode" → paste the key → Save.</li>
+    </ol>
+    <ol data-l="vi">
+      <li>Đăng ký hoặc đăng nhập Claude Console tại <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a>.</li>
+      <li>Nạp tiền ở trang Billing (trả trước). Nên đặt giới hạn chi tiêu hàng tháng.</li>
+      <li>Ở trang API Keys, nhấn "Create Key" và sao chép key bắt đầu bằng <code>sk-ant-</code> (chỉ hiện một lần).</li>
+      <li>Trong ứng dụng, mở Cài đặt → Chế độ: "Chế độ AI" → dán key → Lưu.</li>
+    </ol>
+    <h3><span data-l="zh">費用說明</span><span data-l="en">Cost</span><span data-l="vi">Chi phí</span></h3>
+    <ul data-l="zh">
+      <li>每次 AI 比價會使用模型的輸入／輸出用量，加上網頁搜尋次數，實際金額依網頁大小與搜尋次數而定。</li>
+      <li>在程式設定可以選較便宜的模型（sonnet、haiku）或降低「每次最多搜尋次數」來省錢。</li>
+      <li>價格請以官方 <a href="https://claude.com/pricing#api" target="_blank" rel="noopener">Claude API 價格頁</a> 為準，用量可在 Console 的 Usage 頁面查看。</li>
+      <li>金鑰只存在你自己的電腦，請勿分享給他人。</li>
+    </ul>
+    <ul data-l="en">
+      <li>Each AI comparison uses model input/output tokens plus web searches; the cost depends on page size and number of searches.</li>
+      <li>Choose a cheaper model (sonnet, haiku) or lower "Max searches per run" in Settings to save money.</li>
+      <li>See the official <a href="https://claude.com/pricing#api" target="_blank" rel="noopener">Claude API pricing</a>; check usage on the Console's Usage page.</li>
+      <li>The key is stored only on your computer. Don't share it.</li>
+    </ul>
+    <ul data-l="vi">
+      <li>Mỗi lần so sánh bằng AI dùng token đầu vào/đầu ra của mô hình và số lần tìm kiếm web; chi phí tùy kích thước trang và số lần tìm.</li>
+      <li>Chọn mô hình rẻ hơn (sonnet, haiku) hoặc giảm "Số lần tìm tối đa" trong Cài đặt để tiết kiệm.</li>
+      <li>Xem <a href="https://claude.com/pricing#api" target="_blank" rel="noopener">bảng giá Claude API</a> chính thức; kiểm tra mức dùng ở trang Usage của Console.</li>
+      <li>Key chỉ được lưu trên máy của bạn. Đừng chia sẻ cho người khác.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2><span data-l="zh">常見問題</span><span data-l="en">FAQ</span><span data-l="vi">Câu hỏi thường gặp</span></h2>
+    <p data-l="zh"><b>支援哪些網站？</b>免費模式直接搜尋 PChome 24h、Yahoo購物中心；momo、蝦皮不讓程式搜尋，提供一鍵在瀏覽器搜尋，商品頁可用擴充送入。</p>
+    <p data-l="en"><b>Which sites are supported?</b> Free mode searches PChome 24h and Yahoo Shopping directly. momo and Shopee block programs, so the app gives one-click browser searches, and their product pages can be sent with the extension.</p>
+    <p data-l="vi"><b>Hỗ trợ những trang nào?</b> Chế độ miễn phí tìm trực tiếp trên PChome 24h và Yahoo Shopping. momo và Shopee chặn chương trình, nên ứng dụng cung cấp tìm kiếm một chạm trong trình duyệt, và trang sản phẩm có thể gửi bằng tiện ích.</p>
+    <p data-l="zh"><b>比對會出錯嗎？</b>會，自動比對偶爾配錯，下單前請點進商品頁確認。</p>
+    <p data-l="en"><b>Can matching be wrong?</b> Yes, occasionally. Always check the product page before buying.</p>
+    <p data-l="vi"><b>So khớp có thể sai không?</b> Có, đôi khi. Hãy kiểm tra trang sản phẩm trước khi mua.</p>
+    <p data-l="zh"><b>怎麼解除安裝？</b>Windows「設定」→「應用程式」→ 找到「價格比對」→ 解除安裝。</p>
+    <p data-l="en"><b>How do I uninstall?</b> Windows Settings → Apps → "Price Compare" → Uninstall.</p>
+    <p data-l="vi"><b>Gỡ cài đặt thế nào?</b> Cài đặt Windows → Ứng dụng → "So sánh giá" → Gỡ cài đặt.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/SQXSG/price-compare">GitHub</a> ·
+    <a href="https://github.com/SQXSG/price-compare/releases">
+      <span data-l="zh">所有版本</span><span data-l="en">All releases</span><span data-l="vi">Tất cả phiên bản</span>
+    </a>
+  </div>
+</footer>
+
+<script>
+  const html = document.documentElement;
+  function setLang(l) {
+    html.lang = l;
+    document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("on", b.dataset.set === l));
+    try { localStorage.setItem("lang", l); } catch (e) {}
+  }
+  const saved = (() => { try { return localStorage.getItem("lang"); } catch (e) { return null; } })();
+  const nav = (navigator.language || "").toLowerCase();
+  setLang(saved || (nav.startsWith("vi") ? "vi" : nav.startsWith("zh") ? "zh-Hant" : "en"));
+  document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLang(b.dataset.set));
+  // 顯示最新版本號
+  fetch("https://api.github.com/repos/SQXSG/price-compare/releases/latest")
+    .then(r => r.ok ? r.json() : null)
+    .then(j => { if (j && j.tag_name) document.getElementById("ver").textContent = j.tag_name + " · Windows 10 / 11"; })
+    .catch(() => {});
+</script>
+</body>
+</html>

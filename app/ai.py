@@ -4,6 +4,8 @@ import re
 
 import anthropic
 
+import i18n
+
 SYSTEM = """你是比價助理。使用者會給你一個商品網頁的網址，以及程式先抓到的網頁內容（可能不完整或抓取失敗）。
 
 請依序完成：
@@ -90,10 +92,12 @@ def compare(page: dict, cfg: dict, log=print) -> dict:
         },
         {"type": "web_fetch_20260318", "name": "web_fetch", "max_uses": 10},
     ]
+    lang_note = {"zh_tw": "", "en": "\n\nWrite all text fields in English.",
+                 "vi": "\n\nViết tất cả các trường văn bản bằng tiếng Việt."}[i18n.current()]
     kwargs = dict(
         model=model,
         max_tokens=32000,
-        system=SYSTEM,
+        system=SYSTEM + lang_note,
         tools=tools,
         thinking={"type": "adaptive"},
         output_config={"effort": cfg.get("effort", "medium")},

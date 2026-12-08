@@ -19,14 +19,13 @@
 
 切換方式：程式「設定」→「比價方式」。
 
-## 做成 exe 分享給別人
+## 下載與發佈
 
-使用者的電腦不需要裝 Python，只要拿到 exe。exe 要在 Windows 上產生，兩種方法：
+- 網站：<https://sqxsg.github.io/price-compare/>（原始檔在 `docs/index.html`，繁中／英文／越南文）
+- 每次推送到 `main`，GitHub Actions 會自動：打包 exe → 用 Inno Setup 產生安裝程式（`installer/setup.iss`，可選繁中／英文／越南文，建立桌面捷徑）→ 發佈到 Releases。
+- 網站的下載按鈕固定指向最新版：`releases/latest/download/PriceCompare-Setup.exe`。
 
-1. **自己的 Windows 電腦打包一次**：裝 [Python 3.10+](https://www.python.org/downloads/)（勾選 Add to PATH），雙擊 `打包成exe.bat`，完成後在 `dist\價格比對.exe`。把 exe、`extension` 資料夾、`使用說明.txt` 一起壓縮分享即可。
-2. **GitHub 自動打包**：把整個資料夾放到 GitHub 儲存庫，`.github/workflows/build-exe.yml` 會在 GitHub 的 Windows 主機上自動打包，到 Actions 頁面下載「價格比對-Windows」。
-
-開發時也可以雙擊 `執行程式.bat` 直接執行（需 Python）。
+本機開發：雙擊 `執行程式.bat`（需 Python）。
 
 ## 結果記錄（Excel）
 

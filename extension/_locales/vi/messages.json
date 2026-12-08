@@ -1,0 +1,65 @@
+{
+ "extName": {
+  "message": "Trợ lý so sánh giá"
+ },
+ "extDesc": {
+  "message": "Gửi trang sản phẩm hiện tại tới ứng dụng So sánh giá."
+ },
+ "actionTitle": {
+  "message": "Gửi để so sánh"
+ },
+ "menuSend": {
+  "message": "Gửi tới So sánh giá"
+ },
+ "btnSend": {
+  "message": "Gửi trang này để so sánh"
+ },
+ "linkOptions": {
+  "message": "Đặt mã ghép nối"
+ },
+ "sending": {
+  "message": "Đang gửi…"
+ },
+ "sent": {
+  "message": "Đã gửi! Kết quả hiển thị trong ứng dụng và lưu vào Excel."
+ },
+ "errNoToken": {
+  "message": "Chưa có mã ghép nối. Hãy dán mã của ứng dụng vào trang tùy chọn của tiện ích"
+ },
+ "errNotPage": {
+  "message": "Tab này không phải trang web thông thường"
+ },
+ "errNoApp": {
+  "message": "Không kết nối được ứng dụng. Hãy chắc chắn So sánh giá đang chạy"
+ },
+ "errToken": {
+  "message": "Sai mã ghép nối. Hãy dán lại trong trang tùy chọn"
+ },
+ "errApp": {
+  "message": "Ứng dụng báo lỗi: "
+ },
+ "optTitle": {
+  "message": "Cài đặt Trợ lý so sánh giá"
+ },
+ "optIntro": {
+  "message": "Mở ứng dụng So sánh giá, vào Cài đặt → sao chép \"Mã ghép nối tiện ích\" và dán vào bên dưới."
+ },
+ "optToken": {
+  "message": "Mã ghép nối"
+ },
+ "optPort": {
+  "message": "Cổng (mặc định 52525, phải giống ứng dụng)"
+ },
+ "optSave": {
+  "message": "Lưu và kiểm tra"
+ },
+ "optOk": {
+  "message": "✓ Đã kết nối"
+ },
+ "optBadToken": {
+  "message": "✖ Đã kết nối ứng dụng nhưng sai mã ghép nối"
+ },
+ "optNoApp": {
+  "message": "✖ Không kết nối được ứng dụng. Hãy chắc chắn nó đang chạy"
+ }
+}

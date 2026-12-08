@@ -1,0 +1,65 @@
+{
+ "extName": {
+  "message": "Price Compare Helper"
+ },
+ "extDesc": {
+  "message": "Send the current product page to the Price Compare desktop app."
+ },
+ "actionTitle": {
+  "message": "Send to compare"
+ },
+ "menuSend": {
+  "message": "Send to Price Compare"
+ },
+ "btnSend": {
+  "message": "Send this page to compare"
+ },
+ "linkOptions": {
+  "message": "Set pairing code"
+ },
+ "sending": {
+  "message": "Sending…"
+ },
+ "sent": {
+  "message": "Sent! Results appear in the desktop app and are saved to Excel."
+ },
+ "errNoToken": {
+  "message": "No pairing code yet. Paste the app's pairing code in the extension options"
+ },
+ "errNotPage": {
+  "message": "This tab is not a normal web page"
+ },
+ "errNoApp": {
+  "message": "Cannot reach the desktop app. Make sure Price Compare is running"
+ },
+ "errToken": {
+  "message": "Wrong pairing code. Paste it again in the options page"
+ },
+ "errApp": {
+  "message": "The app returned an error: "
+ },
+ "optTitle": {
+  "message": "Price Compare Helper settings"
+ },
+ "optIntro": {
+  "message": "Open the Price Compare app, go to Settings → copy the \"Extension pairing code\" and paste it below."
+ },
+ "optToken": {
+  "message": "Pairing code"
+ },
+ "optPort": {
+  "message": "Port (default 52525, must match the app)"
+ },
+ "optSave": {
+  "message": "Save and test"
+ },
+ "optOk": {
+  "message": "✓ Connected"
+ },
+ "optBadToken": {
+  "message": "✖ Reached the app, but the pairing code is wrong"
+ },
+ "optNoApp": {
+  "message": "✖ Cannot reach the app. Make sure it is running"
+ }
+}

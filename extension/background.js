@@ -1,7 +1,7 @@
 importScripts("common.js");
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: "pc-send", title: "送到價格比對程式", contexts: ["page", "link"] });
+  chrome.contextMenus.create({ id: "pc-send", title: chrome.i18n.getMessage("menuSend"), contexts: ["page", "link"] });
   chrome.runtime.openOptionsPage();
 });
 
@@ -16,7 +16,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         headers: { "Content-Type": "application/json", "X-PC-Token": token },
         body: JSON.stringify({ url: target.url, title: info.selectionText || "" }),
       });
-      if (!r.ok) throw new Error(r.status === 403 ? "配對碼錯誤" : "錯誤 " + r.status);
+      if (!r.ok) throw new Error(r.status === 403 ? _("errToken") : _("errApp") + r.status);
     } else {
       await sendToApp(target);
     }
