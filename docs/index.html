@@ -8,10 +8,17 @@
   :root { --c: #305496; --bg: #f6f8fb; --tx: #1f2937; --mut: #6b7280; --pay: #c2410c; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  section, h3 { scroll-margin-top: 12px; }
+  section, h3 { scroll-margin-top: 76px; }
+  @media (max-width: 760px) { section, h3 { scroll-margin-top: 140px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--tx); background: #fff; line-height: 1.7; }
   header { background: var(--c); color: #fff; }
+  /* 上方選單固定在畫面最上面，往下捲也能直接切換章節與語言 */
+  .topbar { position: sticky; top: 0; z-index: 50; background: var(--c); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  nav .brand { color: #fff; text-decoration: none; display: inline-block; transition: transform .18s ease; }
+  nav .brand:hover, nav .brand:focus-visible { transform: scale(1.06); }
+  .more { background: #fff; color: var(--c); border: 1px solid var(--c); border-radius: 6px; padding: 6px 16px; font-size: 15px; cursor: pointer; transition: transform .18s ease, background .18s ease; }
+  .more:hover, .more:focus-visible { transform: scale(1.06); background: #eef2f7; }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
   nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; flex-wrap: wrap; gap: 10px; }
   nav .brand { font-weight: 700; font-size: 20px; }
@@ -31,7 +38,6 @@
   .btn:active, .langs button:active { transform: scale(.97); }
   @media (prefers-reduced-motion: reduce) { .btn, .langs button, nav .links a, .card { transition: none; } .btn:hover, .langs button:hover, nav .links a:hover, .card:hover { transform: none; } }
   .btn.ghost { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
-  nav .links a.danger { background: #dc2626; color: #fff; padding: 2px 10px; border-radius: 4px; opacity: 1; }
   .danger-btn { display: inline-block; background: #dc2626; color: #fff; padding: 1px 8px; border-radius: 4px; }
   #remove h2 { color: #dc2626; }
   .ver { font-size: 14px; opacity: .85; }
@@ -57,21 +63,25 @@
 </style>
 </head>
 <body>
-<header>
+<div class="topbar">
   <div class="wrap">
     <nav>
-      <div class="brand"><span data-l="zh">價格比對</span><span data-l="en">Price Compare</span><span data-l="vi">So sánh giá</span></div>
+      <a class="brand" href="#" id="to-top" title="Top"><span data-l="zh">價格比對</span><span data-l="en">Price Compare</span><span data-l="vi">So sánh giá</span></a>
       <div class="links">
         <a href="#download"><span data-l="zh">下載</span><span data-l="en">Download</span><span data-l="vi">Tải về</span></a>
         <a href="#guide"><span data-l="zh">使用教學</span><span data-l="en">Guide</span><span data-l="vi">Hướng dẫn</span></a>
         <a href="#extension"><span data-l="zh">擴充教學</span><span data-l="en">Extension</span><span data-l="vi">Tiện ích</span></a>
-        <a class="danger" href="#remove"><span data-l="zh">移除</span><span data-l="en">Remove</span><span data-l="vi">Gỡ bỏ</span></a>
+        <a href="#remove"><span data-l="zh">移除教學</span><span data-l="en">Removal guide</span><span data-l="vi">Hướng dẫn gỡ</span></a>
         <a href="#api"><span data-l="zh">Claude API 金鑰</span><span data-l="en">Claude API key</span><span data-l="vi">Claude API key</span></a>
       </div>
       <div class="langs">
         <button data-set="zh-Hant">繁中</button><button data-set="en">EN</button><button data-set="vi">VI</button>
       </div>
     </nav>
+  </div>
+</div>
+<header>
+  <div class="wrap">
     <div class="hero">
       <h1>
         <span data-l="zh">貼上網址，自動幫你比價</span>
@@ -396,6 +406,7 @@
   <div class="wrap">
     <h2><span data-l="zh">版本更新日誌</span><span data-l="en">Changelog</span><span data-l="vi">Nhật ký cập nhật</span></h2>
     <div id="log"></div>
+    <button class="more" id="log-more" hidden></button>
   </div>
 </section>
 </main>
@@ -421,14 +432,27 @@
   setLang(saved || (nav.startsWith("vi") ? "vi" : nav.startsWith("zh") ? "zh-Hant" : "en"));
   document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLang(b.dataset.set));
   // 版本更新日誌（docs/changelog.json）
-  let LOG = [];
+  // 預設只顯示最新版本，按「展開」看全部
+  let LOG = [], logOpen = false;
+  const MORE = { zh: ["展開全部版本 ▼", "收合 ▲"], en: ["Show all versions ▼", "Collapse ▲"], vi: ["Xem tất cả phiên bản ▼", "Thu gọn ▲"] };
   function renderLog() {
     const k = html.lang === "zh-Hant" ? "zh" : html.lang;
-    document.getElementById("log").innerHTML = LOG.map(e =>
+    const btn = document.getElementById("log-more");
+    btn.hidden = LOG.length <= 1;
+    btn.textContent = (MORE[k] || MORE.en)[logOpen ? 1 : 0];
+    btn.setAttribute("aria-expanded", logOpen);
+    document.getElementById("log").innerHTML = (logOpen ? LOG : LOG.slice(0, 1)).map(e =>
       `<div class="rel"><h3>v${e.version}<span class="d">${e.date}</span></h3><ul>` +
       (e[k] || e.en).map(x => `<li>${x.replace(/</g, "&lt;")}</li>`).join("") + "</ul></div>").join("");
   }
   fetch("changelog.json").then(r => r.json()).then(j => { LOG = j; renderLog(); }).catch(() => {});
+  document.getElementById("log-more").onclick = () => { logOpen = !logOpen; renderLog(); };
+  // 按左上角「價格比對」回到最上面
+  document.getElementById("to-top").onclick = (ev) => {
+    ev.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    history.replaceState(null, "", location.pathname + location.search);
+  };
   document.querySelectorAll(".langs button").forEach(b => b.addEventListener("click", renderLog));
   // 顯示最新版本號
   fetch("https://api.github.com/repos/SQXSG/price-compare/releases/latest")
