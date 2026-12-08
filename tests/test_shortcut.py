@@ -14,8 +14,10 @@ r = subprocess.run(["powershell", "-NoProfile", "-Command",
                     "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK);"
                     "Write-Output $s.TargetPath; Write-Output $s.Arguments"],
                    env=dict(os.environ, LNK=path), capture_output=True, text=True, encoding="utf-8")
-print(r.stdout)
+print(repr(r.stdout), repr(r.stderr))
 target, args, _ = shortcut.target()
-assert r.stdout.splitlines()[0].strip().lower() == target.lower(), "捷徑目標不對"
+lines = [x.strip().lstrip("\ufeff") for x in r.stdout.splitlines() if x.strip()]
+print("預期目標：", target)
+assert lines and lines[0].lower() == target.lower(), "捷徑目標不對"
 os.remove(path)
 print("OK")
