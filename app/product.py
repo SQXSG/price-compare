@@ -92,11 +92,13 @@ def extract(page: dict) -> dict:
     p = {"name": "", "brand": "", "model": "", "price": None, "currency": "TWD",
          "specs": {}, "site": site_name(page["url"]), "url": page["url"]}
 
+    ld_names = []
     for d in page.get("jsonld", []):
         types = d.get("@type") if isinstance(d.get("@type"), list) else [d.get("@type")]
         if "Product" not in types:
             continue
-        p["name"] = p["name"] or str(d.get("name") or "").strip()
+        if d.get("name"):
+            ld_names.append(str(d["name"]).strip())
         b = _first(d.get("brand"))
         p["brand"] = p["brand"] or str(b.get("name", "") if isinstance(b, dict) else b or "").strip()
         p["model"] = p["model"] or str(d.get("mpn") or d.get("model") or "").strip()
@@ -111,15 +113,20 @@ def extract(page: dict) -> dict:
             p["specs"]["條碼"] = str(gtin)
 
     hint = page.get("hint") or {}
-    candidates = [
-        str(hint.get("name") or ""),                      # 擴充從瀏覽器畫面抓到的標題
-        name_from_url(page["url"]),                       # 蝦皮網址內的商品名稱
-        meta.get("og:title") or meta.get("twitter:title") or "",
-        re.split(r"\s+[|｜\-–]\s+(?=[^|｜\-–]*$)", page.get("title", ""))[0],
-    ]
-    if not p["name"]:
-        p["name"] = next((c.strip()[:200] for c in candidates
-                          if len(c.strip()) >= 4 and not GENERIC.match(c.strip())), "")
+    ok = lambda c: len(c) >= 4 and not GENERIC.match(c)
+    others = [str(hint.get("name") or ""), name_from_url(page["url"]),
+              meta.get("og:title") or meta.get("twitter:title") or "",
+              re.split(r"\s+[|｜\-–]\s+(?=[^|｜\-–]*$)", page.get("title", ""))[0]]
+    others = [SITE_SUFFIX.sub("", c).strip() for c in others]
+    others = [c for c in others if ok(c)]
+    ld = max(ld_names, key=len, default="")
+    # 結構化資料的名稱有時只是選項（例如顏色「岩石黑」），太短就改用畫面標題
+    if len(ld) >= 8 or (ld and not others):
+        p["name"] = ld
+    elif others:
+        p["name"] = others[0][:200]
+    else:
+        p["name"] = ld
     p["name"] = SITE_SUFFIX.sub("", p["name"]).strip()
     if not p["price"]:
         p["price"] = to_price(meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price"))

@@ -11,14 +11,35 @@ NOISE = [
 ]
 ACCESSORY = ["保護殼", "保護套", "保護貼", "玻璃貼", "手機殼", "殼", "皮套", "收納", "充電線", "傳輸線",
              "替換", "耳塞", "耳套", "貼膜", "支架", "轉接", "配件", "掛繩", "清潔", "包膜", "濾網", "濾芯",
-             "case", "cover", "保護膜", "底座", "收納包", "副廠", "相容", "適用"]
+             "case", "cover", "滑鼠墊", "腕托", "鍵帽", "保護膜", "底座", "收納包", "副廠", "相容", "適用"]
 UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|瓶|件|組|代|抽|張|捲|公升|毫升|公克|公斤)"
 SPEC_RE = re.compile(r"(\d+(?:\.\d+)?)\s*" + UNITS + r"(?![a-z])")
 LATIN_RE = re.compile(r"[a-z0-9][a-z0-9\-./+]*[a-z0-9]|[a-z0-9]")
 CJK_RE = re.compile(r"[一-鿿]+")
 COLORS = ["黑", "白", "銀", "金色", "玫瑰金", "香檳金", "灰", "藍", "紅", "綠", "粉", "紫", "黃", "橘", "棕", "咖啡", "米色", "沙漠", "鈦",
           "black", "white", "silver", "gold", "gray", "grey", "blue", "red", "green", "pink", "purple"]
+VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", "neo", "fe", "x", "s", "e",
+            "標準版", "豪華版", "旗艦版", "青春版", "輕量版"}
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|\d+[a-z]{1,2}\d*x\d+")
+
+
+BRAND_ALIASES = {
+    "logitech": "羅技", "sony": "索尼", "apple": "蘋果", "samsung": "三星", "asus": "華碩", "acer": "宏碁",
+    "panasonic": "國際牌", "philips": "飛利浦", "dyson": "戴森", "xiaomi": "小米", "lenovo": "聯想",
+    "hitachi": "日立", "sharp": "夏普", "toshiba": "東芝", "nintendo": "任天堂", "tefal": "特福",
+}
+
+
+def brand_forms(brand: str) -> set:
+    """品牌的各種寫法：「Logitech G」→ {logitech g, logitech, 羅技}"""
+    b = norm(brand)
+    if not b:
+        return set()
+    forms = {b, b.split(" ")[0]}
+    for en, zh in BRAND_ALIASES.items():
+        if en in forms or zh in b:
+            forms |= {en, zh}
+    return {f for f in forms if len(f) >= 2}
 
 
 def norm(s: str) -> str:
@@ -66,7 +87,8 @@ def clean_name(s: str) -> str:
 def build_queries(product: dict) -> list:
     """回傳要拿去各網站搜尋的關鍵字（最精準的放前面）。"""
     name = product.get("name", "")
-    brand = norm(product.get("brand", ""))
+    forms = brand_forms(product.get("brand", ""))
+    brand = norm(product.get("brand", "")).split(" ")[0] if product.get("brand") else ""
     codes = model_codes(name) | (model_codes(product.get("model", "")) if isinstance(product.get("model"), str) else set())
     qs = []
     if codes:
@@ -75,6 +97,8 @@ def build_queries(product: dict) -> list:
                if re.sub(r"[\-./]", "", t) in codes]
         best = max(raw, key=len) if raw else max(codes, key=len)
         qs.append(f"{brand} {best}".strip() if brand and brand not in best else best)
+    if forms and not any(f in norm(name) for f in forms):
+        name = f"{product.get('brand', '')} {name}"
     cleaned = clean_name(name)
     words = cleaned.split()
     short, total = [], 0
@@ -102,6 +126,8 @@ def score(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str]:
     coverage = len(a & b) / len(a)
     ratio = SequenceMatcher(None, clean_name(o_name), clean_name(cand_title)).ratio()
     s = 0.7 * coverage + 0.3 * ratio
+    if len(a) < 3:  # 原商品名稱太短（只有幾個字），比對結果不可靠
+        s *= 0.5
 
     oc = model_codes(o_name) | (model_codes(orig.get("model", "")) if isinstance(orig.get("model"), str) else set())
     cc = model_codes(cand_title)
@@ -114,8 +140,9 @@ def score(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str]:
             notes.append("型號不同")
 
     on, cn = norm(o_name), norm(cand_title)
-    brand = norm(orig.get("brand", "")) or (clean_name(o_name).split(" ")[0] if " " in clean_name(o_name) else "")
-    if brand and not model_hit and brand not in cn and len(brand) >= 2:
+    forms = brand_forms(orig.get("brand", "")) or brand_forms(
+        clean_name(o_name).split(" ")[0] if " " in clean_name(o_name) else "")
+    if forms and not model_hit and not any(f in cn for f in forms):
         s *= 0.6
         notes.append("品牌可能不同")
 
@@ -125,6 +152,12 @@ def score(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str]:
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
         notes.append("顏色不同")
+
+    ov = {t for t in LATIN_RE.findall(on) if t in VARIANTS} | {w for w in VARIANTS if not w.isascii() and w in on}
+    cv = {t for t in LATIN_RE.findall(cn) if t in VARIANTS} | {w for w in VARIANTS if not w.isascii() and w in cn}
+    if ov != cv and (ov | cv) - {"x", "s", "e"}:
+        s *= 0.75
+        notes.append("版本可能不同")
 
     os_, cs = specs(o_name), specs(cand_title)
     diff = [u for u in os_ if u in cs and not (os_[u] & cs[u])]
