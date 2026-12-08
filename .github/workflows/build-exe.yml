@@ -21,12 +21,29 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python tests/test_shortcut.py
       - run: pyinstaller --noconfirm --onefile --windowed --name PriceCompare --paths app app/main.py
-      - name: 下載安裝程式語言檔（繁體中文、越南文）
+      - name: 準備安裝程式語言檔（繁體中文、越南文）
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $base = "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial"
-          Invoke-WebRequest "$base/ChineseTraditional.isl" -OutFile installer/ChineseTraditional.isl
-          Invoke-WebRequest "$base/Vietnamese.isl" -OutFile installer/Vietnamese.isl
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $langDir = Join-Path (Split-Path $iscc) "Languages"
+          Write-Output "Inno Setup languages:"; Get-ChildItem $langDir -Recurse -Name
+          # 先用 Inno Setup 內建的；沒有的話到官方原始碼庫找
+          $tree = $null
+          foreach ($name in "ChineseTraditional.isl", "Vietnamese.isl") {
+            $local = Get-ChildItem $langDir -Recurse -Filter $name | Select-Object -First 1
+            if ($local) { Copy-Item $local.FullName "installer/$name"; Write-Output "local: $name"; continue }
+            if (-not $tree) {
+              $branch = gh api repos/jrsoftware/issrc --jq .default_branch
+              $tree = gh api "repos/jrsoftware/issrc/git/trees/${branch}?recursive=1" --jq '.tree[].path'
+            }
+            $path = $tree | Where-Object { $_ -like "*/$name" } | Select-Object -First 1
+            if (-not $path) { throw "找不到 $name" }
+            Write-Output "download: $path"
+            Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/$branch/$path" -OutFile "installer/$name"
+          }
       - name: 產生安裝程式
         shell: pwsh
         run: |
