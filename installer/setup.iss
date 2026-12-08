@@ -36,6 +36,9 @@ vi.AppTitle=So sánh giá
 zh_tw.ExtFolder=瀏覽器擴充
 en.ExtFolder=Browser extension
 vi.ExtFolder=Tiện ích trình duyệt
+zh_tw.ExtGuide=開啟瀏覽器擴充安裝教學
+en.ExtGuide=Open the browser extension setup guide
+vi.ExtGuide=Mở hướng dẫn cài tiện ích trình duyệt
 zh_tw.Guide=使用說明
 en.Guide=User guide
 vi.Guide=Hướng dẫn
@@ -55,8 +58,16 @@ Name: "{group}\{cm:ExtFolder}"; Filename: "{app}\extension"
 Name: "{group}\{cm:Guide}"; Filename: "https://sqxsg.github.io/price-compare/"
 Name: "{group}\{cm:UninstallProgram,{cm:AppTitle}}"; Filename: "{uninstallexe}"
 
+[Registry]
+; pricecompare:// 連結：瀏覽器擴充在程式沒開時用它自動開啟程式
+Root: HKCU; Subkey: "Software\Classes\pricecompare"; ValueType: string; ValueName: ""; ValueData: "URL:Price Compare"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\pricecompare"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\pricecompare\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\PriceCompare.exe,0"
+Root: HKCU; Subkey: "Software\Classes\pricecompare\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\PriceCompare.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\PriceCompare.exe"; Description: "{cm:LaunchProgram,{cm:AppTitle}}"; Flags: nowait postinstall skipifsilent
+Filename: "https://sqxsg.github.io/price-compare/#extension"; Description: "{cm:ExtGuide}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
 [UninstallDelete]
 Type: files; Name: "{app}\language.txt"

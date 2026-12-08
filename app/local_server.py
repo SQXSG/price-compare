@@ -6,7 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def start(port: int, get_token, on_job) -> ThreadingHTTPServer:
+def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):  # 不要在主控台印出每個請求
             pass
@@ -28,6 +28,9 @@ def start(port: int, get_token, on_job) -> ThreadingHTTPServer:
             self.wfile.write(body)
 
         def _authed(self):
+            origin = self.headers.get("Origin", "")
+            if origin.startswith("chrome-extension://") and origin.split("://", 1)[1].strip("/") in trusted_ids:
+                return True
             return hmac.compare_digest(self.headers.get("X-PC-Token", ""), get_token())
 
         def do_OPTIONS(self):
@@ -38,10 +41,18 @@ def start(port: int, get_token, on_job) -> ThreadingHTTPServer:
         def do_GET(self):
             if self.path == "/ping":
                 self._send(200, {"ok": True, "app": "PriceCompare", "authed": self._authed()})
+            elif self.path == "/focus" and on_focus:
+                # 只接受本機程式（不帶瀏覽器的 Sec-Fetch 標頭）或自己的擴充，避免網頁一直把視窗跳出來
+                if self.headers.get("Sec-Fetch-Site") and not self._authed():
+                    return self._send(403, {"ok": False})
+                on_focus()
+                self._send(200, {"ok": True})
             else:
                 self._send(404, {"ok": False})
 
         def do_POST(self):
+            if self.path == "/check":  # 擴充測試連線用（POST 才會帶 Origin，能辨認是不是自己的擴充）
+                return self._send(200, {"ok": True, "app": "PriceCompare", "authed": self._authed()})
             if self.path != "/compare":
                 return self._send(404, {"ok": False})
             if not self._authed():

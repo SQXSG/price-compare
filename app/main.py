@@ -166,6 +166,8 @@ class App:
                 elif kind == "done":
                     self.pending = max(0, self.pending - 1)
                     self._set_status()
+                elif kind == "focus":
+                    self._bring_to_front()
                 elif kind == "ext_job":
                     self.log(t("ext_received", t=val.get('title') or val['url']))
                     self.submit(val["url"], val.get("html", ""), val.get("hint"))
@@ -240,7 +242,8 @@ class App:
     def _start_server(self):
         try:
             self.server = local_server.start(
-                int(self.cfg["port"]), lambda: self.cfg["token"], lambda j: self.ui.put(("ext_job", j)))
+                int(self.cfg["port"]), lambda: self.cfg["token"], lambda j: self.ui.put(("ext_job", j)),
+                trusted_ids=config.TRUSTED_EXTENSIONS, on_focus=lambda: self.ui.put(("focus", None)))
             self.log(t("ext_port", port=self.cfg['port']))
         except OSError as e:
             self.log(t("ext_port_fail", port=self.cfg['port'], e=e))
@@ -360,7 +363,24 @@ class App:
         ttk.Button(btns, text=t("cancel"), command=w.destroy).pack(side="left", padx=4)
 
 
+def already_running(port: int) -> bool:
+    """程式已經開著（例如從擴充或捷徑重複開啟）：把原本的視窗帶到前面。"""
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/ping", timeout=1.5) as r:
+            if json.loads(r.read()).get("app") != "PriceCompare":
+                return False
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/focus", timeout=1.5).read()
+        return True
+    except Exception:
+        return False
+
+
 def main():
+    # 只允許開一個視窗（從 pricecompare:// 連結開啟時也一樣）
+    if already_running(int(config.load().get("port", 52525))):
+        return
     if sys.platform == "win32":
         try:  # 高解析度螢幕字不模糊
             import ctypes

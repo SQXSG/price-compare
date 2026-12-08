@@ -10,6 +10,14 @@ MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 EFFORTS = ["low", "medium", "high"]
 
 
+# 自己的瀏覽器擴充 ID：這些擴充送來的請求不需要配對碼。
+# 瀏覽器保證網頁無法冒充擴充的 Origin，所以其他網頁仍然無法呼叫。
+# 上架 Chrome / Edge 商店後，把商店給的 ID 加到這裡。
+TRUSTED_EXTENSIONS = [
+    "eglckaidgickjkhmoainbiamjdokbjok",  # 安裝資料夾內的擴充（manifest 裡的 key 固定了這個 ID）
+]
+
+
 def config_dir() -> Path:
     base = os.environ.get("APPDATA")
     d = Path(base) / APP_NAME if base else Path.home() / ".pricecompare"
@@ -31,7 +39,7 @@ DEFAULTS = {
     "effort": "medium",
     "excel_path": "",
     "port": 52525,
-    "token": "",                # 瀏覽器擴充配對碼
+    "token": "",                # 瀏覽器擴充配對碼（舊版擴充或其他瀏覽器用；新版擴充不需要）
     "country": "TW",            # 搜尋地區（影響搜尋結果）
     "max_searches": 8,
 }

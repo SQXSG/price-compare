@@ -15,7 +15,7 @@
   "message": "Gửi trang này để so sánh"
  },
  "linkOptions": {
-  "message": "Đặt mã ghép nối"
+  "message": "Cài đặt nâng cao"
  },
  "sending": {
   "message": "Đang gửi…"
@@ -30,7 +30,7 @@
   "message": "Tab này không phải trang web thông thường"
  },
  "errNoApp": {
-  "message": "Không kết nối được ứng dụng. Hãy chắc chắn So sánh giá đang chạy"
+  "message": "Không mở được So sánh giá. Hãy chắc chắn đã cài đặt, hoặc mở ứng dụng thủ công rồi thử lại"
  },
  "errToken": {
   "message": "Sai mã ghép nối. Hãy dán lại trong trang tùy chọn"
@@ -42,10 +42,10 @@
   "message": "Cài đặt Trợ lý so sánh giá"
  },
  "optIntro": {
-  "message": "Mở ứng dụng So sánh giá, vào Cài đặt → sao chép \"Mã ghép nối tiện ích\" và dán vào bên dưới."
+  "message": "Thường không cần cài đặt: tiện ích tự kết nối với So sánh giá. Chỉ điền khi dùng phiên bản cũ hoặc đã đổi cổng."
  },
  "optToken": {
-  "message": "Mã ghép nối"
+  "message": "Mã ghép nối (không bắt buộc)"
  },
  "optPort": {
   "message": "Cổng (mặc định 52525, phải giống ứng dụng)"
@@ -61,5 +61,8 @@
  },
  "optNoApp": {
   "message": "✖ Không kết nối được ứng dụng. Hãy chắc chắn nó đang chạy"
+ },
+ "launching": {
+  "message": "Đang mở So sánh giá… (nhấn “Mở” nếu trình duyệt hỏi)"
  }
 }

@@ -7,7 +7,7 @@ btn.onclick = async () => {
   msg.className = ""; msg.textContent = _("sending");
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    await sendToApp(tab);
+    await sendToApp(tab, (m) => (msg.textContent = m));
     msg.className = "ok"; msg.textContent = _("sent");
   } catch (e) {
     msg.className = "err"; msg.textContent = e.message;

@@ -42,22 +42,44 @@ async function grabTab(tabId) {
   return result;
 }
 
-async function sendToApp(tab) {
+// 送到桌面程式。程式沒開的話，透過 pricecompare:// 連結自動打開程式再重試
+async function post(port, token, body) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["X-PC-Token"] = token; // 舊版程式或手動配對用；新版程式認得這個擴充，不需要
+  return fetch(`http://127.0.0.1:${port}/compare`, { method: "POST", headers, body: JSON.stringify(body) });
+}
+
+async function launchApp(port) {
+  // 安裝程式註冊了 pricecompare:// ，第一次瀏覽器會詢問是否開啟（可勾選「一律允許」）
+  const t = await chrome.tabs.create({ url: "pricecompare://start", active: true });
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/ping`);
+      if (r.ok) { chrome.tabs.remove(t.id).catch(() => {}); return true; }
+    } catch (e) { /* 還沒開好 */ }
+  }
+  chrome.tabs.remove(t.id).catch(() => {});
+  return false;
+}
+
+async function sendBody(body, onStatus) {
   const { port, token } = await getSettings();
-  if (!token) throw new Error(_("errNoToken"));
-  if (!/^https?:/.test(tab.url || "")) throw new Error(_("errNotPage"));
-  let page = { html: "", title: tab.title, hint: null };
-  try { page = await grabTab(tab.id); } catch (e) { /* 部分頁面不允許讀取，只送網址 */ }
   let res;
   try {
-    res = await fetch(`http://127.0.0.1:${port}/compare`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-PC-Token": token },
-      body: JSON.stringify({ url: tab.url, title: page.title, html: page.html, hint: page.hint }),
-    });
+    res = await post(port, token, body);
   } catch (e) {
-    throw new Error(_("errNoApp"));
+    onStatus && onStatus(_("launching"));
+    if (!(await launchApp(port))) throw new Error(_("errNoApp"));
+    res = await post(port, token, body);
   }
   if (res.status === 403) throw new Error(_("errToken"));
   if (!res.ok) throw new Error(_("errApp") + res.status);
+}
+
+async function sendToApp(tab, onStatus) {
+  if (!/^https?:/.test(tab.url || "")) throw new Error(_("errNotPage"));
+  let page = { html: "", title: tab.title, hint: null };
+  try { page = await grabTab(tab.id); } catch (e) { /* 部分頁面不允許讀取，只送網址 */ }
+  await sendBody({ url: tab.url, title: page.title, html: page.html, hint: page.hint }, onStatus);
 }

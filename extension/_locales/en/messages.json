@@ -15,7 +15,7 @@
   "message": "Send this page to compare"
  },
  "linkOptions": {
-  "message": "Set pairing code"
+  "message": "Advanced settings"
  },
  "sending": {
   "message": "Sending…"
@@ -30,7 +30,7 @@
   "message": "This tab is not a normal web page"
  },
  "errNoApp": {
-  "message": "Cannot reach the desktop app. Make sure Price Compare is running"
+  "message": "Could not open Price Compare. Make sure it is installed, or open it manually and try again"
  },
  "errToken": {
   "message": "Wrong pairing code. Paste it again in the options page"
@@ -42,10 +42,10 @@
   "message": "Price Compare Helper settings"
  },
  "optIntro": {
-  "message": "Open the Price Compare app, go to Settings → copy the \"Extension pairing code\" and paste it below."
+  "message": "Usually nothing to set: the extension connects to Price Compare automatically. Only fill this in for older app versions or a changed port."
  },
  "optToken": {
-  "message": "Pairing code"
+  "message": "Pairing code (optional)"
  },
  "optPort": {
   "message": "Port (default 52525, must match the app)"
@@ -61,5 +61,8 @@
  },
  "optNoApp": {
   "message": "✖ Cannot reach the app. Make sure it is running"
+ },
+ "launching": {
+  "message": "Opening Price Compare… (click “Open” if the browser asks)"
  }
 }

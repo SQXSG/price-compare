@@ -7,7 +7,7 @@ $("save").onclick = async () => {
   const token = $("token").value.trim();
   await chrome.storage.local.set({ port, token });
   try {
-    const r = await fetch(`http://127.0.0.1:${port}/ping`, { headers: { "X-PC-Token": token } });
+    const r = await fetch(`http://127.0.0.1:${port}/check`, { method: "POST", headers: token ? { "X-PC-Token": token } : {} });
     const j = await r.json();
     $("st").textContent = j.authed ? _("optOk") : _("optBadToken");
   } catch (e) {

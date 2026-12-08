@@ -67,6 +67,9 @@ jobs:
           }
           $lang = (Get-Content (Join-Path $app "language.txt") -Raw).Trim()
           if ($lang -ne "vi") { throw "language.txt = $lang" }
+          $cmd = (Get-ItemProperty "HKCU:\Software\Classes\pricecompare\shell\open\command")."(default)"
+          Write-Output "protocol: $cmd"
+          if ($cmd -notlike "*PriceCompare.exe*") { throw "pricecompare:// 沒有註冊" }
           $desk = [Environment]::GetFolderPath('Desktop')
           Get-ChildItem $desk -Filter *.lnk | ForEach-Object { Write-Output "desktop: $($_.Name)" }
           if (-not (Get-ChildItem $desk -Filter *.lnk)) { throw "沒有桌面捷徑" }
