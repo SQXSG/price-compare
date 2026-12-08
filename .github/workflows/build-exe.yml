@@ -52,6 +52,21 @@ jobs:
           & $iscc installer/setup.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           Compress-Archive -Path out/PriceCompare-Setup.exe -DestinationPath out/PriceCompare-Setup.zip -Force
+      - name: 測試安裝程式（靜默安裝越南文版，檢查檔案、語言與桌面捷徑）
+        shell: pwsh
+        run: |
+          Start-Process out/PriceCompare-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/LANG=vi", "/TASKS=desktopicon", "/NORESTART" -Wait
+          $app = Join-Path $env:LOCALAPPDATA "Programs\PriceCompare"
+          foreach ($f in "PriceCompare.exe", "extension\manifest.json", "language.txt") {
+            if (-not (Test-Path (Join-Path $app $f))) { throw "缺少 $f" }
+          }
+          $lang = (Get-Content (Join-Path $app "language.txt") -Raw).Trim()
+          if ($lang -ne "vi") { throw "language.txt = $lang" }
+          $desk = [Environment]::GetFolderPath('Desktop')
+          Get-ChildItem $desk -Filter *.lnk | ForEach-Object { Write-Output "desktop: $($_.Name)" }
+          if (-not (Get-ChildItem $desk -Filter *.lnk)) { throw "沒有桌面捷徑" }
+          Start-Process (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT" -Wait
+          Write-Output "OK"
       - uses: actions/upload-artifact@v4
         with:
           name: PriceCompare-Setup
