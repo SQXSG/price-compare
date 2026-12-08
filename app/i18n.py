@@ -89,6 +89,13 @@ T = {
                      "Port changed. Restart the app and update the extension settings too.",
                      "Đã đổi cổng. Hãy khởi động lại ứng dụng và cập nhật cài đặt tiện ích."),
     "make_shortcut": ("建立桌面捷徑", "Create desktop shortcut", "Tạo lối tắt trên màn hình"),
+    "open_app_dir": ("開啟程式資料夾", "Open app folder", "Mở thư mục ứng dụng"),
+    "open_ext_dir": ("開啟擴充資料夾", "Open extension folder", "Mở thư mục tiện ích"),
+    "ext_guide": ("擴充安裝教學", "Extension setup guide", "Hướng dẫn cài tiện ích"),
+    "tools": ("工具", "Tools", "Công cụ"),
+    "version": ("版本 {v}　·　到網站下載最新版", "Version {v}  ·  get the latest version on the website",
+                "Phiên bản {v}  ·  tải bản mới nhất trên trang web"),
+    "folder_missing": ("找不到資料夾：{p}", "Folder not found: {p}", "Không tìm thấy thư mục: {p}"),
     "save": ("儲存", "Save", "Lưu"),
     "cancel": ("取消", "Cancel", "Hủy"),
     # 比價流程

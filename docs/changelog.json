@@ -1,0 +1,23 @@
+[
+  {
+    "version": "1.2",
+    "date": "2026-12-08",
+    "zh": ["設定新增「開啟程式資料夾」「開啟擴充資料夾」「擴充安裝教學」按鈕", "設定裡可以看到目前版本，點一下前往網站下載最新版", "網站新增圖文擴充安裝教學與版本更新日誌"],
+    "en": ["Settings: new \"Open app folder\", \"Open extension folder\" and \"Extension setup guide\" buttons", "Settings shows the current version; click it to get the latest version", "Website: illustrated extension guide and changelog"],
+    "vi": ["Cài đặt: thêm nút \"Mở thư mục ứng dụng\", \"Mở thư mục tiện ích\" và \"Hướng dẫn cài tiện ích\"", "Cài đặt hiển thị phiên bản hiện tại; nhấn để tải bản mới nhất", "Trang web: thêm hướng dẫn cài tiện ích có hình và nhật ký cập nhật"]
+  },
+  {
+    "version": "1.1",
+    "date": "2026-12-08",
+    "zh": ["新增安裝程式：可選繁體中文／英文／越南文，自動建立桌面捷徑", "程式、Excel 與瀏覽器擴充支援三種語言", "修正 momo 商品被辨識成顏色（例如「岩石黑」）而搜錯東西", "比對會分辨同型號不同版本（例如 G502 X PLUS 與 G502 HERO）", "推出下載與教學網站"],
+    "en": ["New installer: choose Traditional Chinese / English / Vietnamese, creates a desktop shortcut", "App, Excel and browser extension available in three languages", "Fixed momo products being identified by their color option (wrong search results)", "Matching now tells versions of the same model apart (e.g. G502 X PLUS vs. G502 HERO)", "Launched the download and guide website"],
+    "vi": ["Trình cài đặt mới: chọn tiếng Trung phồn thể / tiếng Anh / tiếng Việt, tự tạo lối tắt trên màn hình", "Ứng dụng, Excel và tiện ích trình duyệt hỗ trợ ba ngôn ngữ", "Sửa lỗi sản phẩm momo bị nhận diện theo màu (tìm sai sản phẩm)", "So khớp phân biệt các phiên bản của cùng một mẫu (ví dụ G502 X PLUS và G502 HERO)", "Ra mắt trang web tải về và hướng dẫn"]
+  },
+  {
+    "version": "1.0",
+    "date": "2026-12-08",
+    "zh": ["第一版：貼上網址自動到 PChome 24h、Yahoo購物中心比價，不需要 API 金鑰", "結果自動記錄到 Excel", "瀏覽器擴充：momo、蝦皮商品頁從瀏覽器送進來比價", "選用的 AI 模式（需自備 Claude API 金鑰，付費）"],
+    "en": ["First release: paste a link to compare prices on PChome 24h and Yahoo Shopping, no API key needed", "Results saved to Excel automatically", "Browser extension: send momo / Shopee product pages from your browser", "Optional AI mode (your own Claude API key, paid)"],
+    "vi": ["Phiên bản đầu tiên: dán link để so sánh giá trên PChome 24h và Yahoo Shopping, không cần API key", "Tự động lưu kết quả vào Excel", "Tiện ích trình duyệt: gửi trang sản phẩm momo / Shopee từ trình duyệt", "Chế độ AI tùy chọn (Claude API key riêng, có phí)"]
+  }
+]

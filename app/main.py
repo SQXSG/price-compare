@@ -16,8 +16,26 @@ import excel_log
 import local_server
 import scraper
 import shortcut
+from version import VERSION
 from i18n import t
 import i18n
+
+
+SITE = "https://sqxsg.github.io/price-compare/"
+
+
+def app_dir() -> str:
+    """安裝版是 exe 所在資料夾；原始碼執行時是專案資料夾。"""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def open_path(path: str):
+    if sys.platform == "win32":
+        os.startfile(path)  # noqa: 只在 Windows 上存在
+    else:
+        subprocess.Popen(["xdg-open", path])
 
 
 class App:
@@ -31,7 +49,7 @@ class App:
         self.pending = 0
         self.server = None
 
-        root.title(t("app_title"))
+        root.title(f"{t('app_title')}  v{VERSION}")
         root.geometry("1000x640")
         root.minsize(760, 480)
         self._build()
@@ -195,10 +213,7 @@ class App:
         if not os.path.exists(path):
             messagebox.showinfo(t("app_title"), t("no_excel"))
             return
-        if sys.platform == "win32":
-            os.startfile(path)  # noqa: 只在 Windows 上存在
-        else:
-            subprocess.Popen(["xdg-open", path])
+        open_path(path)
 
     def _bring_to_front(self):
         self.root.deiconify()
@@ -321,8 +336,23 @@ class App:
                 messagebox.showinfo(t("btn_settings"), i18n.T["lang_restart"][list(i18n.LANGS).index(new["lang"])], parent=w)
             w.destroy()
 
-        ttk.Button(f, text=t("make_shortcut"), command=lambda: self.make_shortcut(w)).grid(
-            row=r, column=1, sticky="w", pady=(8, 0)); r += 1
+        def open_dir(sub=""):
+            p = os.path.join(app_dir(), sub) if sub else app_dir()
+            if os.path.isdir(p):
+                open_path(p)
+            else:
+                messagebox.showerror(t("btn_settings"), t("folder_missing", p=p), parent=w)
+
+        tools = ttk.Frame(f)
+        ttk.Button(tools, text=t("open_app_dir"), command=open_dir).pack(side="left", padx=(0, 4))
+        ttk.Button(tools, text=t("open_ext_dir"), command=lambda: open_dir("extension")).pack(side="left", padx=4)
+        ttk.Button(tools, text=t("ext_guide"),
+                   command=lambda: webbrowser.open(SITE + "#extension")).pack(side="left", padx=4)
+        ttk.Button(tools, text=t("make_shortcut"), command=lambda: self.make_shortcut(w)).pack(side="left", padx=4)
+        row(t("tools"), tools)
+        ver = ttk.Label(f, text=t("version", v=VERSION), foreground="#0563C1", cursor="hand2")
+        ver.grid(row=r, column=1, sticky="w", pady=(4, 0)); r += 1
+        ver.bind("<Button-1>", lambda e: webbrowser.open(SITE + "#changelog"))
 
         btns = ttk.Frame(f)
         btns.grid(row=r, column=0, columnspan=3, pady=(10, 0))
