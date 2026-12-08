@@ -17,6 +17,7 @@ from collections import deque
 
 PICKUP_TIMEOUT = 8     # 叫醒後幾秒內擴充沒來拿，就當作沒裝擴充或瀏覽器沒開
 RESULT_TIMEOUT = 25    # 擴充拿走後最多等幾秒（網頁載入 15 秒 + 讀取）
+QUEUE_TIMEOUT = 90     # 網站很多時排隊等擴充有空，最多等幾秒
 POLL_FRESH = 2.5       # 擴充最近幾秒內有來問過，就算「正在待命」
 
 
@@ -37,11 +38,12 @@ class Bridge:
         self.wake_failed = False
 
     # ---------- 給擴充（local_server）用 ----------
-    def poll(self) -> dict | None:
+    def poll(self, take=True) -> dict | None:
+        """擴充來問有沒有工作。take=False 表示擴充正忙（分頁開滿了），只更新「還在待命」。"""
         with self._lock:
             self._last_poll = time.time()
             self.wake_failed = False
-            if not self._queue:
+            if not take or not self._queue:
                 return None
             tid = self._queue.popleft()
             w = self._waiting.get(tid)
@@ -90,8 +92,11 @@ class Bridge:
                 if self.wake_failed:
                     return {"status": "none"}
                 self._wake()
+            # 等擴充來拿：擴充一直在待命（只是前面還有工作在排隊）就繼續等，最多 QUEUE_TIMEOUT 秒
             start = time.time()
-            while not w["picked"] and time.time() - start < PICKUP_TIMEOUT:
+            while not w["picked"] and time.time() - start < QUEUE_TIMEOUT:
+                if time.time() - start > PICKUP_TIMEOUT and not self.active():
+                    break
                 time.sleep(0.1)
             if not w["picked"]:
                 self.disabled_until = time.time() + 5
@@ -115,9 +120,9 @@ WAKE_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Price Com
 display:flex;align-items:center;justify-content:center;height:90vh}div{max-width:520px;text-align:center}
 #no{display:none;color:#b91c1c;margin-top:14px}</style></head><body><div>
 <h2>價格比對 · Price Compare · So sánh giá</h2>
-<p>正在用瀏覽器擴充搜尋 momo、蝦皮，這個分頁會自動關閉。<br>
-Searching momo / Shopee with the browser extension. This tab closes by itself.<br>
-Đang tìm trên momo / Shopee bằng tiện ích. Tab này sẽ tự đóng.</p>
+<p>正在用瀏覽器擴充搜尋其他購物網站，這個分頁會自動關閉。<br>
+Searching other shopping sites with the browser extension. This tab closes by itself.<br>
+Đang tìm trên các trang mua sắm khác bằng tiện ích. Tab này sẽ tự đóng.</p>
 <p id="no">沒有偵測到「價格比對小幫手」擴充。請照網站的擴充教學安裝，或直接關掉這個分頁。<br>
 The "Price Compare Helper" extension was not detected. Install it from the guide, or just close this tab.<br>
 Không thấy tiện ích "Trợ lý so sánh giá". Hãy cài theo hướng dẫn, hoặc đóng tab này.</p>

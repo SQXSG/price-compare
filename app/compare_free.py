@@ -24,8 +24,28 @@ class NoExtension(Exception):
     """擴充沒有回應（沒裝、瀏覽器沒開或逾時）"""
 
 
+_s2t = None
+
+
+def to_traditional(s: str) -> str:
+    """淘寶的簡體標題轉成台灣繁體用語（鼠標→滑鼠），比對才準。"""
+    global _s2t
+    try:
+        if _s2t is None:
+            from opencc import OpenCC
+            _s2t = OpenCC("s2twp")
+        return _s2t.convert(s)
+    except Exception:  # 沒有安裝轉換套件時照原樣比對
+        return s
+
+
 def ext_searcher(bridge, site, tpl, domain):
     """把「請擴充搜尋」包成跟其他網站一樣的搜尋函式。"""
+    domains = domain if isinstance(domain, tuple) else (domain,)
+    cur = shops.OVERSEAS.get(site)
+    if cur:
+        import fx
+
     def fn(q):
         r = bridge.search(site, tpl.format(q=quote(q)))
         if r.get("status") == "login":
@@ -33,12 +53,21 @@ def ext_searcher(bridge, site, tpl, domain):
         if r.get("status") != "ok":
             raise NoExtension()
         out = []
+        rate = fx.rate(cur) if cur else None
         for it in (r.get("items") or [])[:20]:
             url = str(it.get("url", ""))
-            if not url.startswith("https://") or domain not in url.split("/")[2]:
+            if not url.startswith("https://") or not any(d in url.split("/")[2] for d in domains):
                 continue
-            out.append({"site": site, "title": str(it.get("title", ""))[:300],
-                        "price": productmod.to_price(it.get("price")), "url": url})
+            title = str(it.get("title", ""))[:300]
+            price = productmod.to_price(it.get("price"))
+            item = {"site": site, "title": title, "price": price, "url": url}
+            if cur:
+                # 海外網站：標題轉繁體、價格換成台幣，備註寫原本的價格（不含運費、關稅）
+                item.update(site=t("overseas_site", s=site), title=to_traditional(title), overseas=True,
+                            price=round(price * rate[0]) if price else None,
+                            extra_note=t("overseas_note", p=f"{price:g}" if price else "?", c=cur,
+                                         approx=t("fx_approx") if rate[1] else ""))
+            out.append(item)
         return out
     return fn
 
@@ -65,6 +94,7 @@ def _search_site(name, fn, queries, prod, log, failed=None):
             if not it.get("title") or it["url"].rstrip("/") == prod["url"].rstrip("/"):
                 continue
             s, note = matcher.score(prod, it["title"], it.get("price"))
+            note = "; ".join(x for x in (note, it.get("extra_note", "")) if x)
             if s >= SIMILAR and (it["url"] not in best or best[it["url"]]["_score"] < s):
                 best[it["url"]] = {**it, "_score": s, "note": note,
                                    "match": t("same") if s >= SAME else t("similar"), "_same": s >= SAME, "currency": "TWD", "in_stock": None}
@@ -75,7 +105,9 @@ def _search_site(name, fn, queries, prod, log, failed=None):
     return ranked[:PER_SITE]
 
 
-def compare(page: dict, log=print, bridge=None) -> dict:
+def compare(page: dict, log=print, bridge=None, sites=None) -> dict:
+    """sites：要搜尋的網站名稱（設定裡勾選的）；None = 全部。"""
+    on = (lambda name: True) if sites is None else (lambda name: name in sites)
     prod = productmod.extract(page)
     if not prod["name"]:
         site = productmod.browser_only(page["url"])
@@ -92,12 +124,14 @@ def compare(page: dict, log=print, bridge=None) -> dict:
     ext_sites = {}
     if bridge is not None:
         for name, tpl in shops.BROWSER_SEARCH.items():
-            ext_sites[name] = ext_searcher(bridge, name, tpl, shops.BROWSER_DOMAINS[name])
-        log(t("ext_searching", sites="、".join(ext_sites)))
+            if on(name):
+                ext_sites[name] = ext_searcher(bridge, name, tpl, shops.BROWSER_DOMAINS[name])
+        if ext_sites:
+            log(t("ext_searching", sites="、".join(ext_sites)))
     failed = set()
-    with ThreadPoolExecutor(max_workers=len(shops.SHOPS) + len(ext_sites)) as ex:
+    with ThreadPoolExecutor(max_workers=len(shops.SHOPS) + len(ext_sites) + 1) as ex:
         futs = {name: ex.submit(_search_site, name, fn, queries, prod, log)
-                for name, (fn, _domain) in shops.SHOPS.items()}
+                for name, (fn, _domain) in shops.SHOPS.items() if on(name)}
         futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed)
                      for name, fn in ext_sites.items()})
         offers = []
@@ -113,7 +147,8 @@ def compare(page: dict, log=print, bridge=None) -> dict:
         o["_same"] = o.pop("_same", False)
 
     unitprice.annotate({"product": prod, "offers": offers})
-    same = [o for o in offers if o["_same"] and o.get("price")]
+    # 海外價格沒算運費、關稅，「最便宜」只從台灣網站選
+    same = [o for o in offers if o["_same"] and o.get("price") and not o.get("overseas")]
     # 包裝數量不同時（例如整箱 vs 一袋），用單價找最便宜
     unit_same = [o for o in same if o.get("unit_pct") is not None]
     if unit_same and prod["price"] and any(
@@ -143,5 +178,5 @@ def compare(page: dict, log=print, bridge=None) -> dict:
         o.pop("_same", None)
     # 擴充沒搜到（沒裝、要登入、逾時）的網站，保留「在瀏覽器搜尋」連結
     links = {name: tpl.format(q=quote(queries[0])) for name, tpl in shops.BROWSER_SEARCH.items()
-             if name not in ext_sites or name in failed}
+             if on(name) and (name not in ext_sites or name in failed)}
     return {"product": prod, "offers": offers, "summary": summary, "search_links": links}

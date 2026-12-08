@@ -66,13 +66,13 @@ def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None, bridge=No
                 # 擴充幫忙搜尋 momo、蝦皮：只接受自己的擴充（或帶配對碼）
                 if not bridge or not self._authed():
                     return self._send(403, {"ok": False})
-                if self.path == "/task":
-                    return self._send(200, {"ok": True, "task": bridge.poll()})
                 try:
                     n = min(int(self.headers.get("Content-Length", 0)), 2_000_000)
                     data = json.loads(self.rfile.read(n) or b"{}")
                 except ValueError:
                     return self._send(400, {"ok": False})
+                if self.path == "/task":
+                    return self._send(200, {"ok": True, "task": bridge.poll(take=not data.get("busy"))})
                 return self._send(200, {"ok": bridge.deliver(data.get("id"), data)})
             if self.path != "/compare":
                 return self._send(404, {"ok": False})

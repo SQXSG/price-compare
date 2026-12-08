@@ -78,16 +78,57 @@ def search_yahoo(q: str) -> list:
     return parse_yahoo(r.text)
 
 
-# 這些網站擋程式搜尋，改成提供「在瀏覽器搜尋」的連結
+def search_ruten(q: str) -> list:
+    """露天：先用搜尋 API 拿商品編號，再一次查詢名稱與價格（網站本身用的公開 JSON）。"""
+    r = requests.get("https://rtapi.ruten.com.tw/api/search/v3/index.php/core/prod",
+                     params={"q": q, "type": "direct", "sort": "rnk/dc", "offset": 1, "limit": 20},
+                     headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    ids = [str(x.get("Id")) for x in (r.json().get("Rows") or []) if x.get("Id")][:20]
+    if not ids:
+        return []
+    r = requests.get("https://rtapi.ruten.com.tw/api/prod/v2/index.php/prod", params={"id": ",".join(ids)},
+                     headers=HEADERS, timeout=TIMEOUT)
+    r.raise_for_status()
+    out = []
+    for p in r.json() or []:
+        pid = p.get("ProdId")
+        rng = p.get("PriceRange") or []
+        if not pid or p.get("Currency", "TWD") != "TWD":
+            continue
+        out.append({"site": "露天拍賣", "title": p.get("ProdName", ""),
+                    "price": to_price(rng[0]) if rng else None,
+                    "url": f"https://www.ruten.com.tw/item/show?{pid}"})
+    return out
+
+
+# 這些網站擋程式搜尋：由瀏覽器擴充搜尋，擴充沒回應時提供「在瀏覽器搜尋」的連結
 BROWSER_SEARCH = {
     "momo購物網": "https://www.momoshop.com.tw/search/searchShop.jsp?keyword={q}",
     "蝦皮購物": "https://shopee.tw/search?keyword={q}",
+    "樂天市場": "https://www.rakuten.com.tw/search/{q}/",
+    "博客來": "https://search.books.com.tw/search/query/key/{q}/cat/all",
+    "friDay購物": "https://ec-w.shopping.friday.tw/aisearch?keyword={q}",
+    "東森購物": "https://www.etmall.com.tw/Search?keyword={q}",
+    "淘寶": "https://s.taobao.com/search?q={q}",
 }
 
-BROWSER_DOMAINS = {"momo購物網": "momoshop.com.tw", "蝦皮購物": "shopee.tw"}
+BROWSER_DOMAINS = {"momo購物網": "momoshop.com.tw", "蝦皮購物": "shopee.tw", "樂天市場": "rakuten.com.tw",
+                   "博客來": "books.com.tw", "friDay購物": "friday.tw", "東森購物": "etmall.com.tw",
+                   "淘寶": ("taobao.com", "tmall.com")}
 
 # 網站名稱 → (搜尋函式, 網址關鍵字：原商品就在這個網站時用來排除自己)
 SHOPS = {
     "PChome 24h": (search_pchome, "pchome.com.tw"),
     "Yahoo購物中心": (search_yahoo, "buy.yahoo.com"),
+    "露天拍賣": (search_ruten, "ruten.com.tw"),
 }
+
+# 設定裡的勾選清單：(網站, 分組, 預設勾選)
+ALL_SITES = [
+    ("PChome 24h", "tw", True), ("Yahoo購物中心", "tw", True), ("momo購物網", "tw", True),
+    ("蝦皮購物", "tw", True), ("露天拍賣", "tw", True), ("樂天市場", "tw", True), ("博客來", "tw", True),
+    ("friDay購物", "tw", True), ("東森購物", "tw", True),
+    ("淘寶", "overseas", False),
+]
+OVERSEAS = {"淘寶": "CNY"}  # 海外網站 → 幣別

@@ -57,7 +57,7 @@ CATEGORIES = [
     ("storage", "B", ["隨身碟", "記憶卡", "硬碟", "固態硬碟", "ssd", "sd卡"]),
     ("watch", "B", ["手錶", "智慧錶", "手環", "smartwatch"]),
     ("camera", "B", ["相機", "攝影機", "鏡頭", "camera", "webcam"]),
-    ("cable", "C", ["充電線", "傳輸線", "快充線", "數據線", "編織線", "連接線", "訊號線", "線材", "lightning線",
+    ("cable", "C", ["充電線", "傳輸線", "快充線", "數據線", "資料線", "編織線", "連接線", "訊號線", "線材", "lightning線",
                     "type-c線", "usb線", "cable"]),
 ]
 _CAT_WORDS = sorted(((w, c, lv) for c, lv, ws in CATEGORIES for w in ws), key=lambda x: -len(x[0]))

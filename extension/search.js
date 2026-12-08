@@ -4,6 +4,7 @@
 const LOAD_TIMEOUT = 15000; // 每個網站最多等 15 秒
 const IDLE_STOP = 10000;    // 這麼久沒有新的搜尋就停止待命
 const MAX_ITEMS = 10;
+const MAX_TABS = 3;
 
 let looping = false;
 let searchWindow = null; // 「縮小的視窗」模式共用的視窗
@@ -26,6 +27,12 @@ async function startLoop(wakeTabId) {
   try {
     while (Date.now() - last < IDLE_STOP || running.size) {
       chrome.runtime.getPlatformInfo(() => {}); // 讓背景程式保持清醒
+      if (running.size >= MAX_TABS) {
+        // 同時最多開 3 個搜尋分頁；滿了就只跟程式說「還在忙」，不拿新工作
+        try { await api("/task", { busy: true }); } catch (e) { break; }
+        await sleep(400);
+        continue;
+      }
       let task = null;
       try {
         task = (await api("/task")).task;
@@ -106,42 +113,60 @@ async function runTask(task) {
   try { await api("/result", result); } catch (e) { /* 程式已關閉 */ }
 }
 
-// 在搜尋結果頁裡執行：讀出商品標題、價格、網址
+// 在搜尋結果頁裡執行：讀出商品標題、價格、網址（每個網站的商品連結長得不一樣）
 function readResults(max) {
-  const path = location.pathname + location.search;
-  if (/\/buyer\/login|\/verify\/|captcha|\/login\b/i.test(path)) return { status: "login", items: [] };
-  const shopee = location.hostname.endsWith("shopee.tw");
-  const link = shopee ? /-i\.\d+\.\d+|\/product\/\d+\/\d+/ : /GoodsDetail\.jsp\?i_code=\d+|\/goods\/GoodsDetail/i;
+  const host = location.hostname, path = location.pathname + location.search;
+  // 登入或驗證頁：交給使用者處理
+  if (/\/buyer\/login|\/verify\/|captcha|punish|\/login\b|_____tmd_____/i.test(path) || /^login\./.test(host)) {
+    return { status: "login", items: [] };
+  }
+  const SITES = [
+    [/shopee\.tw$/, /-i\.\d+\.\d+|\/product\/\d+\/\d+/],
+    [/momoshop\.com\.tw$/, /GoodsDetail\.jsp\?i_code=\d+|\/goods\/GoodsDetail/i],
+    [/rakuten\.com\.tw$/, /\/shop\/[^/]+\/product\/[^/?#]+/],
+    [/books\.com\.tw$/, /\/products\/[0-9A-Z]{6,}/i],
+    [/friday\.tw$/, /\/product\/|[?&](pid|productId|prodId)=\d+|\/p\/\d+|\/\d{6,}(\.html)?(\?|$)/i],
+    [/etmall\.com\.tw$/, /\/i\/\d+/],
+    [/(taobao|tmall)\.com$/, /item\.htm\?.*\bid=\d+|[?&]id=\d+/],
+  ];
+  const rule = SITES.find(([h]) => h.test(host));
+  const link = rule ? rule[1] : /\/product|\/goods|\/item/i;
   const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   const struck = (el) => el.closest("del,s,strike") || getComputedStyle(el).textDecorationLine.includes("line-through");
+  // 價格：$1,290 / NT$1,290 / ¥59.90 / 395元
+  const PRICE = /(?:NT\$|\$|＄|¥|￥)\s*(\d[\d,]*(?:\s*\.\s*\d+)?)|(\d[\d,]*)\s*元/;
+  const hasPrice = (el) => PRICE.test(el.innerText || "");
   const items = [], seen = new Set();
   for (const a of document.querySelectorAll("a[href]")) {
     if (items.length >= max) break;
-    const href = a.href;
-    if (!link.test(href)) continue;
-    const key = shopee ? href.split("?")[0] : (href.match(/i_code=\d+/) || [href])[0];
+    let href;
+    try { href = new URL(a.href, location.href); } catch (e) { continue; }
+    if (!link.test(href.pathname + href.search)) continue;
+    const idm = (href.pathname + href.search).match(/(?:i_code|[?&]id|pid|productId|prodId)=(\d+)/);
+    const key = href.hostname + (idm ? idm[1] : href.pathname);
     if (seen.has(key)) continue;
-    // 商品卡片：連結本身，或往外找到含價格的區塊
+    // 商品卡片：連結本身，或往外找到含價格的區塊（不要大到包住好幾個商品）
     let card = a;
-    for (let i = 0; i < 4 && card && !/[$＄]\s*\d/.test(card.innerText || ""); i++) card = card.parentElement;
-    if (!card) continue;
+    for (let i = 0; i < 5 && card && !hasPrice(card); i++) card = card.parentElement;
+    if (!card || (card.innerText || "").length > 600) continue;
     const lines = (card.innerText || "").split("\n").map(clean).filter(Boolean);
-    let title = lines.map((l) => l.replace(/\s*[$＄]\s*\d[\d,]*.*$/, "")) // 同一行後面接著價格時去掉
-                     .filter((l) => !/^[\d,.%折]+$/.test(l) && l.length >= 6)
-                     .sort((x, y) => y.length - x.length)[0] || "";
-    const img = a.querySelector("img[alt]");
+    let title = lines.map((l) => l.replace(/\s*(?:NT\$|\$|＄|¥|￥)\s*\d[\d,.]*.*$/, ""))
+                     .filter((l) => !/^[\d,.%折元]+$/.test(l) && l.length >= 6)
+                     .sort((x, y) => y.length - x.length)[0] || clean(a.title);
+    const img = a.querySelector("img[alt]") || card.querySelector("img[alt]");
     if (img && clean(img.alt).length > title.length) title = clean(img.alt);
-    // 價格：沒有刪除線的第一個 $ 數字（蝦皮的價格區間取最低價）
+    // 價格：沒有刪除線的第一個價格（蝦皮的價格區間取最低價）
     const parts = [];
     const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = walker.nextNode())) {
       if (n.parentElement && !struck(n.parentElement)) parts.push(n.nodeValue.trim());
     }
-    const m = parts.join(" ").match(/[$＄]\s*(\d[\d,]*)/);
+    const m = parts.join(" ").match(PRICE);
     if (!title) continue;
     seen.add(key);
-    items.push({ title: title.slice(0, 300), price: m ? m[1] : null, url: href });
+    const price = m ? (m[1] || m[2]).replace(/\s+/g, "") : null;
+    items.push({ title: title.slice(0, 300), price, url: href.href });
   }
   if (items.length < max) window.scrollBy(0, 1200); // 讓還沒顯示的商品載入
   return { status: "ok", items };

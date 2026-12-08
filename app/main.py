@@ -17,6 +17,7 @@ import ext_bridge
 import local_server
 import scraper
 import shortcut
+import shops
 import unitprice
 from version import VERSION
 from i18n import t
@@ -175,7 +176,7 @@ class App:
                     result = ai.compare(page, self.cfg, log=say)
                 else:
                     say(t("searching"))
-                    result = compare_free.compare(page, log=say, bridge=self.bridge)
+                    result = compare_free.compare(page, log=say, bridge=self.bridge, sites=self.enabled_sites())
                 unitprice.annotate(result)  # 算單價（AI 模式的結果也一樣）
                 ok, msg = excel_log.append_result(self.cfg["excel_path"], result)
                 self.ui.put(("result", result))
@@ -334,6 +335,11 @@ class App:
         self.root.attributes("-topmost", True)
         self.root.after(300, lambda: self.root.attributes("-topmost", False))
 
+    def enabled_sites(self) -> set:
+        """設定裡勾選的網站；之後新增的網站沒有設定過時用預設值。"""
+        saved = self.cfg.get("sites") or {}
+        return {name for name, _g, default in shops.ALL_SITES if saved.get(name, default)}
+
     # ---------- 桌面捷徑 ----------
     def make_shortcut(self, parent=None):
         try:
@@ -414,6 +420,23 @@ class App:
         ttk.Radiobutton(mf, text=t("mode_ai"),
                         value="ai", variable=vars_["mode"]).pack(anchor="w")
         row(t("mode"), mf)
+        # 搜尋的網站：台灣、海外兩組勾選
+        site_vars = {}
+        sf = ttk.Frame(f)
+        enabled = self.enabled_sites()
+        srow = 0
+        for group, label in (("tw", t("sites_tw")), ("overseas", t("sites_overseas"))):
+            ttk.Label(sf, text=label, foreground="#305496").grid(row=srow, column=0, columnspan=5, sticky="w")
+            srow += 1
+            names = [n for n, g, _d in shops.ALL_SITES if g == group]
+            for i, name in enumerate(names):
+                site_vars[name] = tk.BooleanVar(value=name in enabled)
+                ttk.Checkbutton(sf, text=name, variable=site_vars[name]).grid(
+                    row=srow + i // 5, column=i % 5, sticky="w", padx=(0, 8))
+            srow += (len(names) + 4) // 5
+        row(t("sites_label"), sf)
+        ttk.Label(f, text=t("sites_ext_hint"), foreground="gray", wraplength=560, justify="left").grid(
+            row=r, column=1, sticky="w"); r += 1
         tf = ttk.Frame(f)
         ttk.Radiobutton(tf, text=t("ext_tab_tab"), value="tab", variable=vars_["ext_tab_mode"]).pack(anchor="w")
         ttk.Radiobutton(tf, text=t("ext_tab_window"), value="window", variable=vars_["ext_tab_mode"]).pack(anchor="w")
@@ -458,6 +481,10 @@ class App:
                 new["max_searches"] = int(new["max_searches"])
             except ValueError:
                 messagebox.showerror(t("btn_settings"), t("need_numbers"), parent=w)
+                return
+            new["sites"] = {name: v.get() for name, v in site_vars.items()}
+            if not any(new["sites"].values()):
+                messagebox.showerror(t("btn_settings"), t("need_site"), parent=w)
                 return
             if new["mode"] == "ai" and not new["api_key"] and not os.environ.get("ANTHROPIC_API_KEY"):
                 messagebox.showerror(t("btn_settings"), t("need_key"), parent=w)

@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.3.1",
+    "date": "2026-12-08",
+    "zh": [
+      "新增網站：露天拍賣（程式直接搜尋），樂天市場、博客來、friDay購物、東森購物、淘寶（由瀏覽器擴充搜尋）",
+      "設定新增「搜尋的網站」勾選清單：台灣網站預設全選，海外（淘寶）預設不選",
+      "淘寶：簡體標題轉成繁體再比對，價格依當日匯率換算台幣，標示「海外」與「未含運費、關稅」；結論的最便宜只從台灣網站選",
+      "擴充同時最多開 3 個搜尋分頁；擴充更新為 1.5.0，需要到 chrome://extensions 按重新整理並允許新網站權限"
+    ],
+    "en": [
+      "New sites: Ruten (searched directly), plus Rakuten, Books.com.tw, friDay, ETMall and Taobao (searched by the browser extension)",
+      "New \"Sites to search\" checklist in Settings: Taiwan sites on by default, overseas (Taobao) off",
+      "Taobao: Simplified Chinese titles are converted to Traditional before matching, prices are converted to TWD at today's rate and marked \"overseas, excl. shipping and duties\"; the summary's cheapest pick only uses Taiwan sites",
+      "The extension opens at most 3 search tabs at once; extension updated to 1.5.0 (reload it in chrome://extensions and allow the new sites)"
+    ],
+    "vi": [
+      "Trang mới: Ruten (tìm trực tiếp), cùng Rakuten, Books.com.tw, friDay, ETMall và Taobao (tìm qua tiện ích trình duyệt)",
+      "Cài đặt có danh sách \"Trang web tìm kiếm\": trang Đài Loan bật sẵn, trang nước ngoài (Taobao) tắt",
+      "Taobao: tiêu đề giản thể được chuyển sang phồn thể trước khi so khớp, giá quy đổi sang TWD theo tỷ giá hôm nay và ghi \"nước ngoài, chưa gồm phí ship và thuế\"; kết luận rẻ nhất chỉ chọn trong các trang Đài Loan",
+      "Tiện ích mở tối đa 3 tab tìm kiếm cùng lúc; tiện ích cập nhật lên 1.5.0 (tải lại trong chrome://extensions và cho phép các trang mới)"
+    ]
+  },
+  {
     "version": "1.2.4",
     "date": "2026-12-08",
     "zh": [
