@@ -10,6 +10,7 @@ from i18n import t
 
 SAME, SIMILAR = 0.70, 0.45
 PER_SITE = 3
+VARIANTS_PER_SITE = 2
 
 
 class CompareError(Exception):
@@ -110,18 +111,23 @@ def _search_site(name, fn, queries, prod, log, failed, ext=False):
         for it in items:
             if not it.get("title") or it["url"].rstrip("/") == prod["url"].rstrip("/"):
                 continue
-            s, note = matcher.score(prod, it["title"], it.get("price"))
+            s, note, kind = matcher.classify(prod, it["title"], it.get("price"))
             note = "; ".join(x for x in (note, it.get("extra_note", "")) if x)
             if s >= SIMILAR and (it["url"] not in best or best[it["url"]]["_score"] < s):
-                best[it["url"]] = {**it, "_score": s, "note": note,
-                                   "match": t("same") if s >= SAME else t("similar"), "_same": s >= SAME, "currency": "TWD", "in_stock": it.get("in_stock")}
+                group = "variant" if kind.startswith("variant") else "same" if s >= SAME else "similar"
+                label = t(kind) if group == "variant" else t(group)
+                best[it["url"]] = {**it, "_score": s, "note": note, "match": label, "group": group,
+                                   "_same": group == "same", "currency": "TWD", "in_stock": it.get("in_stock")}
         # 第一個關鍵字已經找到「相同」商品，就不用再試下一個
         if any(v["_same"] for v in best.values()):
             break
     ranked = sorted(best.values(), key=lambda v: (-v["_score"], v.get("price") or 1e12))
     if not ranked:
         failed[name] = "nomatch" if raw else "unread"
-    return ranked[:PER_SITE]
+    # 每個網站：相同／相近的最多 3 筆，同品牌不同容量的另外最多 2 筆
+    main = [v for v in ranked if v["group"] != "variant"][:PER_SITE]
+    other = sorted((v for v in ranked if v["group"] == "variant"), key=lambda v: v.get("price") or 1e12)[:VARIANTS_PER_SITE]
+    return main + other
 
 
 def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> dict:

@@ -9,7 +9,7 @@ import unicodedata
 
 # 內容單位（越前面越優先當作計價單位）與換算
 CONTENT = [
-    ("抽", "抽", 1), ("張", "張", 1), ("ml", "ml", 1), ("毫升", "ml", 1), ("cc", "ml", 1),
+    ("抽", "抽", 1), ("張", "張", 1), ("gb", "GB", 1), ("tb", "GB", 1024), ("ml", "ml", 1), ("毫升", "ml", 1), ("cc", "ml", 1),
     ("公升", "ml", 1000), ("l", "ml", 1000), ("g", "g", 1), ("公克", "g", 1), ("克", "g", 1),
     ("kg", "g", 1000), ("公斤", "g", 1000), ("錠", "錠", 1), ("粒", "粒", 1), ("顆", "顆", 1),
     ("片", "片", 1), ("枚", "枚", 1), ("捲", "捲", 1), ("卷", "捲", 1),
@@ -31,9 +31,16 @@ def _norm(s: str) -> str:
     return re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), s)
 
 
+_STORAGE = re.compile(r"隨身碟|記憶卡|硬碟|ssd|microsd|sd卡|\dgb|\dtb|usb")
+
+
 def quantity(title: str):
     """回傳 (單位, 總數量)；看不出來時回傳 None。"""
     n = _norm(title)
+    if _STORAGE.search(n):
+        # 隨身碟的「64G」是 64GB，不是 64 公克（容量都是 2 的次方）
+        n = re.sub(r"(\d+)\s*g(?![a-z])", lambda m: m.group(1) + ("gb" if int(m.group(1)) >= 4 and
+                   not int(m.group(1)) & (int(m.group(1)) - 1) else "g"), n)
     # 內容單位：照優先順序找第一個出現的
     base = None
     found = {}
