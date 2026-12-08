@@ -12,6 +12,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt pyinstaller
+      - name: 測試建立桌面捷徑
+        shell: pwsh
+        run: |
+          python -c "import sys; sys.path.insert(0, 'app'); import shortcut; print(shortcut.create())"
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) '價格比對.lnk'
+          if (-not (Test-Path $lnk)) { throw "捷徑沒有建立" }
+          $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+          Write-Output "Target: $($s.TargetPath)  Args: $($s.Arguments)"
+          Remove-Item $lnk
       - run: pyinstaller --noconfirm --onefile --windowed --name PriceCompare --paths app app/main.py
       - name: 打包下載檔（exe + 瀏覽器擴充 + 說明）
         shell: pwsh

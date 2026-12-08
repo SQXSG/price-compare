@@ -15,6 +15,7 @@ import config
 import excel_log
 import local_server
 import scraper
+import shortcut
 
 
 class App:
@@ -33,6 +34,8 @@ class App:
         self._start_server()
         threading.Thread(target=self._worker, daemon=True).start()
         root.after(150, self._drain_ui)
+        if sys.platform == "win32" and getattr(sys, "frozen", False) and not self.cfg.get("shortcut_asked"):
+            root.after(800, self._first_run_shortcut)
 
     # ---------- 介面 ----------
     def _build(self):
@@ -198,6 +201,21 @@ class App:
         self.root.attributes("-topmost", True)
         self.root.after(300, lambda: self.root.attributes("-topmost", False))
 
+    # ---------- 桌面捷徑 ----------
+    def make_shortcut(self, parent=None):
+        try:
+            path = shortcut.create()
+            self.log(f"已建立桌面捷徑：{path}")
+            messagebox.showinfo("價格比對", "已在桌面建立「價格比對」捷徑。", parent=parent or self.root)
+        except Exception as e:
+            messagebox.showerror("價格比對", f"建立捷徑失敗：{e}", parent=parent or self.root)
+
+    def _first_run_shortcut(self):
+        self.cfg["shortcut_asked"] = True
+        config.save(self.cfg)
+        if messagebox.askyesno("價格比對", "要在桌面建立「價格比對」捷徑嗎？\n（之後也可以在「設定」裡建立）"):
+            self.make_shortcut()
+
     # ---------- 擴充伺服器 ----------
     def _start_server(self):
         try:
@@ -290,6 +308,9 @@ class App:
             if port_changed:
                 messagebox.showinfo("設定", "連線埠已變更，重新開啟程式後生效，擴充的設定也要一起改。", parent=w)
             w.destroy()
+
+        ttk.Button(f, text="建立桌面捷徑", command=lambda: self.make_shortcut(w)).grid(
+            row=r, column=1, sticky="w", pady=(8, 0)); r += 1
 
         btns = ttk.Frame(f)
         btns.grid(row=r, column=0, columnspan=3, pady=(10, 0))
