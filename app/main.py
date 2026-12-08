@@ -238,6 +238,22 @@ class App:
         if messagebox.askyesno(t("app_title"), t("ask_shortcut")):
             self.make_shortcut()
 
+    # ---------- 解除安裝 ----------
+    def uninstall(self, parent):
+        unins = os.path.join(app_dir(), "unins000.exe")
+        if not os.path.exists(unins):
+            messagebox.showinfo(t("uninstall"), t("uninstall_missing"), parent=parent)
+            open_path(app_dir())
+            return
+        if not messagebox.askyesno(t("uninstall"), t("uninstall_confirm"), parent=parent, icon="warning"):
+            return
+        # 先開移除擴充的教學，再啟動解除安裝程式並關閉本程式（程式開著無法刪除）
+        webbrowser.open(SITE + "#remove")
+        subprocess.Popen([unins], close_fds=True)
+        if self.server:
+            self.server.shutdown()
+        self.root.after(200, self.root.destroy)
+
     # ---------- 擴充伺服器 ----------
     def _start_server(self):
         try:
@@ -352,6 +368,7 @@ class App:
         ttk.Button(tools, text=t("ext_guide"),
                    command=lambda: webbrowser.open(SITE + "#extension")).pack(side="left", padx=4)
         ttk.Button(tools, text=t("make_shortcut"), command=lambda: self.make_shortcut(w)).pack(side="left", padx=4)
+        ttk.Button(tools, text=t("uninstall"), command=lambda: self.uninstall(w)).pack(side="left", padx=4)
         row(t("tools"), tools)
         ver = ttk.Label(f, text=t("version", v=VERSION), foreground="#0563C1", cursor="hand2")
         ver.grid(row=r, column=1, sticky="w", pady=(4, 0)); r += 1

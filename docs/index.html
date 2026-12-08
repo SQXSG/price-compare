@@ -19,6 +19,14 @@
   .hero h1 { font-size: 34px; margin: 0 0 8px; }
   .hero p { font-size: 18px; opacity: .95; margin: 0 0 24px; }
   .btn { display: inline-block; background: #fff; color: var(--c); padding: 12px 22px; border-radius: 6px; font-weight: 700; text-decoration: none; margin: 0 10px 10px 0; }
+  .btn, .langs button, nav .links a, .card, .rel { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  .btn:hover, .btn:focus-visible { transform: scale(1.08); box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+  .langs button:hover, .langs button:focus-visible { transform: scale(1.15); }
+  nav .links a { display: inline-block; }
+  nav .links a:hover, nav .links a:focus-visible { transform: scale(1.12); opacity: 1; }
+  .card:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  .btn:active, .langs button:active { transform: scale(.97); }
+  @media (prefers-reduced-motion: reduce) { .btn, .langs button, nav .links a, .card { transition: none; } .btn:hover, .langs button:hover, nav .links a:hover, .card:hover { transform: none; } }
   .btn.ghost { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
   .ver { font-size: 14px; opacity: .85; }
   section { padding: 36px 0; border-bottom: 1px solid #e5e7eb; }
@@ -51,6 +59,7 @@
         <a href="#download"><span data-l="zh">下載</span><span data-l="en">Download</span><span data-l="vi">Tải về</span></a>
         <a href="#guide"><span data-l="zh">使用教學</span><span data-l="en">Guide</span><span data-l="vi">Hướng dẫn</span></a>
         <a href="#extension"><span data-l="zh">擴充教學</span><span data-l="en">Extension</span><span data-l="vi">Tiện ích</span></a>
+        <a href="#remove"><span data-l="zh">移除</span><span data-l="en">Remove</span><span data-l="vi">Gỡ bỏ</span></a>
         <a href="#api"><span data-l="zh">Claude API 金鑰</span><span data-l="en">Claude API key</span><span data-l="vi">Claude API key</span></a>
       </div>
       <div class="langs">
@@ -250,6 +259,50 @@
   </div>
 </section>
 
+<section id="remove">
+  <div class="wrap">
+    <h2><span data-l="zh">移除擴充與解除安裝</span><span data-l="en">Remove the extension &amp; uninstall</span><span data-l="vi">Gỡ tiện ích và gỡ cài đặt</span></h2>
+
+    <h3><span data-l="zh">移除瀏覽器擴充</span><span data-l="en">Remove the browser extension</span><span data-l="vi">Gỡ tiện ích trình duyệt</span></h3>
+    <ol data-l="zh">
+      <li><b>最快的方法</b>：在瀏覽器工具列的擴充圖示上按右鍵 → <b>從 Chrome 中移除</b>（Edge 為「從 Microsoft Edge 移除」）→ 再按一次「移除」確認。</li>
+      <li>或是在網址列輸入 <code>chrome://extensions</code>（Edge：<code>edge://extensions</code>），找到「價格比對小幫手」，❶ 按 <b>移除</b> → 確認。</li>
+      <li>只是暫時不想用：把擴充右下角的開關關掉即可，之後打開就能繼續用。</li>
+    </ol>
+    <ol data-l="en">
+      <li><b>Quickest</b>: right-click the extension icon on the toolbar → <b>Remove from Chrome</b> (Edge: "Remove from Microsoft Edge") → confirm.</li>
+      <li>Or go to <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), find "Price Compare Helper", ❶ click <b>Remove</b> → confirm.</li>
+      <li>Just pausing it? Turn off the switch on the extension card; turn it back on any time.</li>
+    </ol>
+    <ol data-l="vi">
+      <li><b>Nhanh nhất</b>: nhấp chuột phải vào biểu tượng tiện ích trên thanh công cụ → <b>Xóa khỏi Chrome</b> (Edge: "Xóa khỏi Microsoft Edge") → xác nhận.</li>
+      <li>Hoặc vào <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), tìm "Trợ lý so sánh giá", ❶ nhấn <b>Xóa</b> → xác nhận.</li>
+      <li>Chỉ tạm ngừng? Tắt công tắc trên thẻ tiện ích; bật lại bất cứ lúc nào.</li>
+    </ol>
+    <img class="shot small" style="max-width:440px" src="img/ext-remove.png" alt="remove extension">
+
+    <h3><span data-l="zh">解除安裝程式</span><span data-l="en">Uninstall the app</span><span data-l="vi">Gỡ cài đặt ứng dụng</span></h3>
+    <ol data-l="zh">
+      <li>在程式按「設定」→「工具」列的 <b>解除安裝</b> → 確認。程式會自動關閉並開始解除安裝。</li>
+      <li>或是 Windows「設定」→「應用程式」→「已安裝的應用程式」→ 找到「價格比對」→「⋯」→ <b>解除安裝</b>。</li>
+      <li>程式、桌面捷徑和開始功能表項目都會刪除。<b>Excel 紀錄檔會保留</b>，不會遺失。</li>
+      <li>想連設定一起刪除：在檔案總管網址列輸入 <code>%APPDATA%\PriceCompare</code>，刪除這個資料夾。Excel 檔在「文件」資料夾，不需要也可以刪掉。</li>
+    </ol>
+    <ol data-l="en">
+      <li>In the app click Settings → <b>Uninstall</b> in the Tools row → confirm. The app closes and the uninstaller starts.</li>
+      <li>Or Windows Settings → Apps → Installed apps → "Price Compare" → "⋯" → <b>Uninstall</b>.</li>
+      <li>The app, desktop shortcut and Start menu entries are removed. <b>Your Excel log is kept.</b></li>
+      <li>To also remove settings, type <code>%APPDATA%\PriceCompare</code> in File Explorer's address bar and delete that folder. The Excel file is in Documents; delete it if you don't need it.</li>
+    </ol>
+    <ol data-l="vi">
+      <li>Trong ứng dụng nhấn Cài đặt → <b>Gỡ cài đặt</b> ở hàng Công cụ → xác nhận. Ứng dụng sẽ đóng và trình gỡ cài đặt bắt đầu.</li>
+      <li>Hoặc Cài đặt Windows → Ứng dụng → Ứng dụng đã cài → "So sánh giá" → "⋯" → <b>Gỡ cài đặt</b>.</li>
+      <li>Ứng dụng, lối tắt và mục trong menu Start sẽ bị xóa. <b>File Excel của bạn được giữ lại.</b></li>
+      <li>Muốn xóa cả cài đặt: gõ <code>%APPDATA%\PriceCompare</code> vào thanh địa chỉ của File Explorer và xóa thư mục đó. File Excel nằm trong Documents; có thể xóa nếu không cần.</li>
+    </ol>
+  </div>
+</section>
+
 <section id="api">
   <div class="wrap">
     <h2>
@@ -311,9 +364,9 @@
     <p data-l="zh"><b>比對會出錯嗎？</b>會，自動比對偶爾配錯，下單前請點進商品頁確認。</p>
     <p data-l="en"><b>Can matching be wrong?</b> Yes, occasionally. Always check the product page before buying.</p>
     <p data-l="vi"><b>So khớp có thể sai không?</b> Có, đôi khi. Hãy kiểm tra trang sản phẩm trước khi mua.</p>
-    <p data-l="zh"><b>怎麼解除安裝？</b>Windows「設定」→「應用程式」→ 找到「價格比對」→ 解除安裝。</p>
-    <p data-l="en"><b>How do I uninstall?</b> Windows Settings → Apps → "Price Compare" → Uninstall.</p>
-    <p data-l="vi"><b>Gỡ cài đặt thế nào?</b> Cài đặt Windows → Ứng dụng → "So sánh giá" → Gỡ cài đặt.</p>
+    <p data-l="zh"><b>怎麼解除安裝？</b>請看上方的 <a href="#remove">移除擴充與解除安裝</a>。</p>
+    <p data-l="en"><b>How do I uninstall?</b> See <a href="#remove">Remove the extension &amp; uninstall</a> above.</p>
+    <p data-l="vi"><b>Gỡ cài đặt thế nào?</b> Xem <a href="#remove">Gỡ tiện ích và gỡ cài đặt</a> ở trên.</p>
   </div>
 </section>
 <section id="changelog">

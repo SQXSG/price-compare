@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.4",
+    "date": "2026-12-08",
+    "zh": [
+      "設定新增「解除安裝」按鈕（Excel 紀錄會保留）",
+      "網站新增「移除擴充與解除安裝」教學",
+      "網站按鈕滑鼠移上去會放大，更容易點"
+    ],
+    "en": [
+      "Settings: new \"Uninstall\" button (your Excel log is kept)",
+      "Website: new guide to remove the extension and uninstall",
+      "Website buttons grow on hover for easier clicking"
+    ],
+    "vi": [
+      "Cài đặt: thêm nút \"Gỡ cài đặt\" (giữ lại file Excel)",
+      "Trang web: thêm hướng dẫn gỡ tiện ích và gỡ cài đặt",
+      "Nút trên trang web phóng to khi rê chuột để dễ nhấn hơn"
+    ]
+  },
+  {
     "version": "1.3",
     "date": "2026-12-08",
     "zh": [

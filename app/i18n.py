@@ -96,6 +96,12 @@ T = {
     "version": ("版本 {v}　·　到網站下載最新版", "Version {v}  ·  get the latest version on the website",
                 "Phiên bản {v}  ·  tải bản mới nhất trên trang web"),
     "folder_missing": ("找不到資料夾：{p}", "Folder not found: {p}", "Không tìm thấy thư mục: {p}"),
+    "uninstall": ("解除安裝", "Uninstall", "Gỡ cài đặt"),
+    "uninstall_confirm": ("確定要解除安裝「價格比對」嗎？\n\n• 程式和桌面捷徑會被刪除\n• 你的 Excel 紀錄檔會保留\n• 瀏覽器擴充需要另外到 chrome://extensions 移除（網站有教學）",
+                          "Uninstall Price Compare?\n\n• The app and desktop shortcut will be removed\n• Your Excel log is kept\n• Remove the browser extension separately at chrome://extensions (see the website guide)",
+                          "Gỡ cài đặt So sánh giá?\n\n• Ứng dụng và lối tắt sẽ bị xóa\n• File Excel của bạn được giữ lại\n• Hãy gỡ tiện ích trình duyệt riêng tại chrome://extensions (xem hướng dẫn trên trang web)"),
+    "uninstall_missing": ("這個版本不是用安裝程式安裝的，直接刪除程式資料夾即可。", "This copy wasn't installed with the installer; just delete the app folder.",
+                          "Bản này không được cài bằng trình cài đặt; chỉ cần xóa thư mục ứng dụng."),
     "save": ("儲存", "Save", "Lưu"),
     "cancel": ("取消", "Cancel", "Hủy"),
     # 比價流程
