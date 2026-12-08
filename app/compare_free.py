@@ -1,5 +1,6 @@
 """免金鑰比價：辨識原商品 → 到各網站搜尋 → 比對是否同一商品 → 整理成結果。"""
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote
 
 import matcher
 import product as productmod
@@ -38,6 +39,9 @@ def _search_site(name, fn, queries, prod, log):
 def compare(page: dict, log=print) -> dict:
     prod = productmod.extract(page)
     if not prod["name"]:
+        site = productmod.browser_only(page["url"])
+        if site:
+            raise CompareError(f"{site} 不讓程式直接讀取。請在瀏覽器打開這個商品頁，點擴充圖示「送這個網頁去比價」")
         raise CompareError("讀不到商品名稱。這個網站可能需要登入或擋程式讀取，請改用瀏覽器擴充傳送")
     if not prod["price"]:
         log("⚠ 原網頁讀不到價格，仍會搜尋其他網站")
@@ -71,4 +75,5 @@ def compare(page: dict, log=print) -> dict:
         summary = "沒找到完全相同的商品，列出相近商品供參考"
     else:
         summary = "其他網站沒有找到相同或相近的商品"
-    return {"product": prod, "offers": offers, "summary": summary}
+    links = {name: tpl.format(q=quote(queries[0])) for name, tpl in shops.BROWSER_SEARCH.items()}
+    return {"product": prod, "offers": offers, "summary": summary, "search_links": links}

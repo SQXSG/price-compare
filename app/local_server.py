@@ -55,7 +55,8 @@ def start(port: int, get_token, on_job) -> ThreadingHTTPServer:
             if not url.startswith(("http://", "https://")):
                 return self._send(400, {"ok": False, "error": "網址無效"})
             on_job({"url": url, "title": str(data.get("title", ""))[:500],
-                    "html": str(data.get("html", ""))})
+                    "html": str(data.get("html", "")),
+                    "hint": data.get("hint") if isinstance(data.get("hint"), dict) else {}})
             self._send(200, {"ok": True})
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)

@@ -78,9 +78,14 @@ def search_yahoo(q: str) -> list:
     return parse_yahoo(r.text)
 
 
+# 這些網站擋程式搜尋，改成提供「在瀏覽器搜尋」的連結
+BROWSER_SEARCH = {
+    "momo購物網": "https://www.momoshop.com.tw/search/searchShop.jsp?keyword={q}",
+    "蝦皮購物": "https://shopee.tw/search?keyword={q}",
+}
+
 # 網站名稱 → (搜尋函式, 網址關鍵字：原商品就在這個網站時用來排除自己)
 SHOPS = {
     "PChome 24h": (search_pchome, "pchome.com.tw"),
-    "momo購物網": (search_momo, "momoshop.com.tw"),
     "Yahoo購物中心": (search_yahoo, "buy.yahoo.com"),
 }

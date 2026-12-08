@@ -66,6 +66,9 @@ def fetch_page(url: str, timeout: int = 20) -> dict:
             headers={"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8"},
             timeout=timeout,
         )
+        if r.status_code in (403, 429) or "Access Denied" in r.text[:1000]:
+            return {"url": url, "title": "", "meta": {}, "jsonld": [], "text": "",
+                    "fetch_error": "網站拒絕程式讀取", "blocked": True}
         r.raise_for_status()
         if not r.encoding or r.encoding.lower() == "iso-8859-1":
             r.encoding = r.apparent_encoding

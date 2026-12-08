@@ -1,6 +1,6 @@
 """不靠 AI，從商品網頁辨識：名稱、品牌、型號、價格、規格。"""
 import re
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 SITE_NAMES = {
     "pchome.com.tw": "PChome 24h",
@@ -23,6 +23,30 @@ def site_name(url: str) -> str:
         if host.endswith(k):
             return v
     return host.removeprefix("www.")
+
+
+# 這些網站會擋程式直接讀取，必須在瀏覽器開啟後用擴充傳送
+BROWSER_ONLY = {"momoshop.com.tw": "momo購物網", "shopee.tw": "蝦皮購物", "coupang.com": "酷澎"}
+
+
+def browser_only(url: str) -> str:
+    host = urlparse(url).netloc.lower()
+    return next((v for k, v in BROWSER_ONLY.items() if host.endswith(k)), "")
+
+
+def name_from_url(url: str) -> str:
+    """蝦皮網址本身含商品名稱：https://shopee.tw/商品名稱-i.123.456"""
+    path = unquote(urlparse(url).path)
+    m = re.match(r"/(.+)-i\.\d+\.\d+", path)
+    if not m:
+        return ""
+    # 型號中的連字號保留（WH-1000XM5），其他的連字號是空格
+    s = re.sub(r"(?<![A-Za-z])([A-Za-z]{1,4})-(?=\d)", lambda k: k.group(1) + "\x00", m.group(1))
+    return s.replace("-", " ").replace("\x00", "-").strip()
+
+
+GENERIC = re.compile(r"^(登入|註冊|log ?in|sign ?in|蝦皮購物|momo購物網|access denied|404)", re.I)
+SITE_SUFFIX = re.compile(r"\s*[|｜\-–]\s*(?:momo購物網|蝦皮購物|PChome 24h購物|Yahoo奇摩購物中心|Yahoo購物中心|酷澎|Coupang)[^|｜]*$", re.I)
 
 
 def to_price(v):
@@ -86,12 +110,21 @@ def extract(page: dict) -> dict:
         if gtin:
             p["specs"]["條碼"] = str(gtin)
 
+    hint = page.get("hint") or {}
+    candidates = [
+        str(hint.get("name") or ""),                      # 擴充從瀏覽器畫面抓到的標題
+        name_from_url(page["url"]),                       # 蝦皮網址內的商品名稱
+        meta.get("og:title") or meta.get("twitter:title") or "",
+        re.split(r"\s+[|｜\-–]\s+(?=[^|｜\-–]*$)", page.get("title", ""))[0],
+    ]
     if not p["name"]:
-        p["name"] = meta.get("og:title") or meta.get("twitter:title") or page.get("title", "")
-        # 去掉網站名稱後綴：「商品名 - PChome 24h購物」
-        p["name"] = re.split(r"\s+[|｜\-–]\s+(?=[^|｜\-–]*$)", p["name"])[0].strip()
+        p["name"] = next((c.strip()[:200] for c in candidates
+                          if len(c.strip()) >= 4 and not GENERIC.match(c.strip())), "")
+    p["name"] = SITE_SUFFIX.sub("", p["name"]).strip()
     if not p["price"]:
         p["price"] = to_price(meta.get("product:price:amount") or meta.get("og:price:amount") or meta.get("price"))
+    if not p["price"] and hint.get("price"):
+        p["price"] = to_price(hint["price"])
     if not p["price"]:
         m = PRICE_TEXT.search(page.get("text", "")[:8000])
         if m:

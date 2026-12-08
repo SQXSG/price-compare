@@ -85,7 +85,7 @@ class App:
         self.status.set(f"處理中…（排隊 {self.pending} 筆）" if self.pending else "待命中")
 
     # ---------- 工作流程 ----------
-    def submit(self, url: str | None = None, html: str = ""):
+    def submit(self, url: str | None = None, html: str = "", hint: dict | None = None):
         url = (url or self.url_var.get()).strip()
         if not url.startswith(("http://", "https://")):
             messagebox.showwarning("價格比對", "請輸入以 http:// 或 https:// 開頭的網址")
@@ -93,7 +93,7 @@ class App:
         self.pending += 1
         self._set_status()
         self.log(f"加入排程：{url}")
-        self.jobs.put({"url": url, "html": html})
+        self.jobs.put({"url": url, "html": html, "hint": hint or {}})
         self.url_var.set("")
 
     def _worker(self):
@@ -106,6 +106,7 @@ class App:
                     say("使用瀏覽器擴充傳來的網頁內容")
                     page = scraper.parse_html(job["html"], url)
                     page["fetch_error"] = ""
+                    page["hint"] = job.get("hint") or {}
                 else:
                     say("讀取網頁中…")
                     page = scraper.fetch_page(url)
@@ -141,7 +142,7 @@ class App:
                     self._set_status()
                 elif kind == "ext_job":
                     self.log(f"收到瀏覽器擴充：{val.get('title') or val['url']}")
-                    self.submit(val["url"], val.get("html", ""))
+                    self.submit(val["url"], val.get("html", ""), val.get("hint"))
                     self._bring_to_front()
         except queue.Empty:
             pass
@@ -170,6 +171,11 @@ class App:
                 o.get("site", ""), o.get("title", ""), fmt(price), diff_txt,
                 o.get("match", ""), stock, o.get("note", "")))
             self.row_urls[iid] = o.get("url", "")
+        for site, link in (r.get("search_links") or {}).items():
+            iid = self.tree.insert("", "end", values=(
+                site, "（這個網站不讓程式搜尋）點兩下在瀏覽器搜尋", "", "", "", "", ""), tags=("link",))
+            self.row_urls[iid] = link
+        self.tree.tag_configure("link", foreground="#0563C1")
 
     def _open_row(self, _e):
         sel = self.tree.selection()
@@ -230,7 +236,7 @@ class App:
             r += 1
 
         mf = ttk.Frame(f)
-        ttk.Radiobutton(mf, text="免費（直接搜尋 PChome / momo / Yahoo）", value="free",
+        ttk.Radiobutton(mf, text="免費（直接搜尋 PChome / Yahoo，momo / 蝦皮提供瀏覽器搜尋連結）", value="free",
                         variable=vars_["mode"]).pack(anchor="w")
         ttk.Radiobutton(mf, text="AI 模式（較聰明、可搜任何網站，需要自己的 Claude API 金鑰，會收費）",
                         value="ai", variable=vars_["mode"]).pack(anchor="w")
