@@ -33,6 +33,9 @@ Name: "vi"; MessagesFile: "Vietnamese.isl"
 zh_tw.AppTitle=價格比對
 en.AppTitle=Price Compare
 vi.AppTitle=So sánh giá
+zh_tw.ExtFolderDesk=價格比對擴充
+en.ExtFolderDesk=Price Compare Extension
+vi.ExtFolderDesk=Tien ich So sanh gia
 zh_tw.ExtFolder=瀏覽器擴充
 en.ExtFolder=Browser extension
 vi.ExtFolder=Tiện ích trình duyệt
@@ -48,13 +51,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\dist\PriceCompare.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\extension\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs
+; 擴充資料夾放在桌面，Chrome「載入未封裝項目」時最好找（解除安裝時會一起刪除）
+Source: "..\extension\*"; DestDir: "{autodesktop}\{cm:ExtFolderDesk}"; Flags: ignoreversion recursesubdirs
 Source: "..\使用說明.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autodesktop}\{cm:AppTitle}"; Filename: "{app}\PriceCompare.exe"; Tasks: desktopicon
 Name: "{group}\{cm:AppTitle}"; Filename: "{app}\PriceCompare.exe"
-Name: "{group}\{cm:ExtFolder}"; Filename: "{app}\extension"
+Name: "{group}\{cm:ExtFolder}"; Filename: "{autodesktop}\{cm:ExtFolderDesk}"
 Name: "{group}\{cm:Guide}"; Filename: "https://sqxsg.github.io/price-compare/"
 Name: "{group}\{cm:UninstallProgram,{cm:AppTitle}}"; Filename: "{uninstallexe}"
 
@@ -69,13 +73,27 @@ Root: HKCU; Subkey: "Software\Classes\pricecompare\shell\open\command"; ValueTyp
 Filename: "{app}\PriceCompare.exe"; Description: "{cm:LaunchProgram,{cm:AppTitle}}"; Flags: nowait postinstall skipifsilent
 Filename: "https://sqxsg.github.io/price-compare/#extension"; Description: "{cm:ExtGuide}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
+[InstallDelete]
+; 舊版把擴充放在程式資料夾裡，改放桌面後刪掉舊的
+Type: filesandordirs; Name: "{app}\extension"
+
 [UninstallDelete]
 Type: files; Name: "{app}\language.txt"
+Type: files; Name: "{app}\extension_path.txt"
+Type: dirifempty; Name: "{autodesktop}\{cm:ExtFolderDesk}"
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Lines: TArrayOfString;
 begin
   { 把安裝時選的語言告訴程式 }
   if CurStep = ssPostInstall then
+  begin
     SaveStringToFile(ExpandConstant('{app}\language.txt'), ActiveLanguage, False);
+    { 告訴程式擴充資料夾在哪裡（設定裡的「開啟擴充資料夾」會用到） }
+    SetArrayLength(Lines, 1);
+    Lines[0] := ExpandConstant('{autodesktop}\{cm:ExtFolderDesk}');
+    SaveStringsToUTF8File(ExpandConstant('{app}\extension_path.txt'), Lines, False);
+  end;
 end;

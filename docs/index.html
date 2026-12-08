@@ -31,6 +31,9 @@
   .btn:active, .langs button:active { transform: scale(.97); }
   @media (prefers-reduced-motion: reduce) { .btn, .langs button, nav .links a, .card { transition: none; } .btn:hover, .langs button:hover, nav .links a:hover, .card:hover { transform: none; } }
   .btn.ghost { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
+  nav .links a.danger { background: #dc2626; color: #fff; padding: 2px 10px; border-radius: 4px; opacity: 1; }
+  .danger-btn { display: inline-block; background: #dc2626; color: #fff; padding: 1px 8px; border-radius: 4px; }
+  #remove h2 { color: #dc2626; }
   .ver { font-size: 14px; opacity: .85; }
   section { padding: 36px 0; border-bottom: 1px solid #e5e7eb; }
   section:nth-child(even) { background: var(--bg); }
@@ -62,7 +65,7 @@
         <a href="#download"><span data-l="zh">下載</span><span data-l="en">Download</span><span data-l="vi">Tải về</span></a>
         <a href="#guide"><span data-l="zh">使用教學</span><span data-l="en">Guide</span><span data-l="vi">Hướng dẫn</span></a>
         <a href="#extension"><span data-l="zh">擴充教學</span><span data-l="en">Extension</span><span data-l="vi">Tiện ích</span></a>
-        <a href="#remove"><span data-l="zh">移除</span><span data-l="en">Remove</span><span data-l="vi">Gỡ bỏ</span></a>
+        <a class="danger" href="#remove"><span data-l="zh">移除</span><span data-l="en">Remove</span><span data-l="vi">Gỡ bỏ</span></a>
         <a href="#api"><span data-l="zh">Claude API 金鑰</span><span data-l="en">Claude API key</span><span data-l="vi">Claude API key</span></a>
       </div>
       <div class="langs">
@@ -196,31 +199,33 @@
       <span data-l="vi">Một số trang (momo, Shopee…) chặn chương trình. Với tiện ích, mở trang sản phẩm trong trình duyệt và gửi tới ứng dụng chỉ với một cú nhấp. Chỉ cần cài một lần.</span>
     </p>
 
-    <h3><span data-l="zh">步驟 1：找到擴充資料夾</span><span data-l="en">Step 1: Find the extension folder</span><span data-l="vi">Bước 1: Tìm thư mục tiện ích</span></h3>
+    <h3><span data-l="zh">步驟 1：桌面上的擴充資料夾</span><span data-l="en">Step 1: The extension folder on your desktop</span><span data-l="vi">Bước 1: Thư mục tiện ích trên màn hình</span></h3>
     <p>
-      <span data-l="zh">打開「價格比對」→「設定」→ 按 <b>開啟擴充資料夾</b>。會打開一個叫 <code>extension</code> 的資料夾，先記住它的位置（預設在 <code>C:\Users\你的名字\AppData\Local\Programs\PriceCompare\extension</code>）。</span>
-      <span data-l="en">Open Price Compare → Settings → click <b>Open extension folder</b>. A folder named <code>extension</code> opens; remember where it is (by default <code>C:\Users\YOU\AppData\Local\Programs\PriceCompare\extension</code>).</span>
-      <span data-l="vi">Mở So sánh giá → Cài đặt → nhấn <b>Mở thư mục tiện ích</b>. Thư mục <code>extension</code> sẽ mở ra; hãy nhớ vị trí của nó (mặc định <code>C:\Users\TÊN\AppData\Local\Programs\PriceCompare\extension</code>).</span>
+      <span data-l="zh">安裝完成後，<b>桌面</b>會出現一個叫 <code>價格比對擴充</code> 的資料夾，這就是擴充。<b>請不要刪除或移動它</b>，瀏覽器會一直從這裡讀取。（找不到時：程式「設定」→ 按 <b>開啟擴充資料夾</b>。）</span>
+      <span data-l="en">After installing, a folder named <code>Price Compare Extension</code> appears on your <b>desktop</b>. That is the extension. <b>Don't delete or move it</b>, because the browser keeps loading it from there. (Can't find it? In the app: Settings → <b>Open extension folder</b>.)</span>
+      <span data-l="vi">Sau khi cài, thư mục <code>Tien ich So sanh gia</code> sẽ xuất hiện trên <b>màn hình</b>. Đó là tiện ích. <b>Đừng xóa hay di chuyển nó</b>, vì trình duyệt luôn tải từ đó. (Không thấy? Trong ứng dụng: Cài đặt → <b>Mở thư mục tiện ích</b>.)</span>
     </p>
-    <img class="shot" src="img/app-settings.png" alt="settings">
+    <img data-l="zh" class="shot small" style="max-width:420px" src="img/desktop-folder-zh.png" alt="desktop folder">
+    <img data-l="en" class="shot small" style="max-width:420px" src="img/desktop-folder-en.png" alt="desktop folder">
+    <img data-l="vi" class="shot small" style="max-width:420px" src="img/desktop-folder-vi.png" alt="desktop folder">
 
     <h3><span data-l="zh">步驟 2：在瀏覽器載入擴充</span><span data-l="en">Step 2: Load it in the browser</span><span data-l="vi">Bước 2: Tải tiện ích vào trình duyệt</span></h3>
     <ol data-l="zh">
       <li>Chrome 在網址列輸入 <code>chrome://extensions</code>；Edge 輸入 <code>edge://extensions</code>。</li>
       <li>❶ 打開右上角（Edge 在左下角）的 <b>開發人員模式</b>。</li>
-      <li>❷ 按 <b>載入未封裝項目</b>，選步驟 1 的 <code>extension</code> 資料夾，按「選擇資料夾」。</li>
+      <li>❷ 按 <b>載入未封裝項目</b>，在左邊點 <b>桌面</b>，選 <code>價格比對擴充</code> 資料夾，按「選擇資料夾」。</li>
       <li>❸ 出現「價格比對小幫手」就成功了。建議按工具列的拼圖圖示，把它釘選在工具列上。</li>
     </ol>
     <ol data-l="en">
       <li>In Chrome go to <code>chrome://extensions</code>; in Edge go to <code>edge://extensions</code>.</li>
       <li>❶ Turn on <b>Developer mode</b> (top right; bottom left in Edge).</li>
-      <li>❷ Click <b>Load unpacked</b> and choose the <code>extension</code> folder from step 1.</li>
+      <li>❷ Click <b>Load unpacked</b> and click <b>Desktop</b> on the left, pick the <code>Price Compare Extension</code> folder and click "Select Folder".</li>
       <li>❸ "Price Compare Helper" appears. Pin it via the puzzle icon on the toolbar.</li>
     </ol>
     <ol data-l="vi">
       <li>Trong Chrome vào <code>chrome://extensions</code>; trong Edge vào <code>edge://extensions</code>.</li>
       <li>❶ Bật <b>Chế độ dành cho nhà phát triển</b> (góc trên bên phải; Edge ở góc dưới bên trái).</li>
-      <li>❷ Nhấn <b>Tải tiện ích đã giải nén</b> và chọn thư mục <code>extension</code> ở bước 1.</li>
+      <li>❷ Nhấn <b>Tải tiện ích đã giải nén</b> và chọn <b>Desktop</b> ở bên trái, chọn thư mục <code>Tien ich So sanh gia</code> rồi nhấn "Chọn thư mục".</li>
       <li>❸ "Trợ lý so sánh giá" xuất hiện. Ghim nó lên thanh công cụ qua biểu tượng mảnh ghép.</li>
     </ol>
     <img class="shot" src="img/ext-1-extensions.png" alt="chrome://extensions">
@@ -246,18 +251,21 @@
       <li><b>配對碼錯誤</b>：程式是 v1.3 以前的舊版，請下載最新版安裝。</li>
       <li><b>這個分頁不是一般網頁</b>：要在商品頁上按，新分頁或設定頁不行。</li>
       <li><b>更新程式後</b>：到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 圖示即可。</li>
+      <li><b>從 1.1.4 以前的版本升級</b>：舊擴充是從程式資料夾載入的，請先移除舊擴充，再照步驟 2 從桌面的 <code>價格比對擴充</code> 重新載入。</li>
     </ul>
     <ul data-l="en">
       <li><b>Could not open Price Compare</b>: make sure it was installed with the installer, or open the app manually and try again. Click "Open" when the browser asks.</li>
       <li><b>Wrong pairing code</b>: the app is older than v1.3 — install the latest version.</li>
       <li><b>Not a normal web page</b>: use it on a product page, not a new tab or settings page.</li>
       <li><b>After updating the app</b>: click the reload ⟳ icon on the extension in <code>chrome://extensions</code>.</li>
+      <li><b>Upgrading from 1.1.4 or earlier</b>: the old extension was loaded from the app folder. Remove it, then load <code>Price Compare Extension</code> from the desktop as in step 2.</li>
     </ul>
     <ul data-l="vi">
       <li><b>Không mở được So sánh giá</b>: hãy chắc chắn đã cài bằng trình cài đặt, hoặc mở ứng dụng thủ công rồi thử lại. Nhấn "Mở" khi trình duyệt hỏi.</li>
       <li><b>Sai mã ghép nối</b>: ứng dụng cũ hơn v1.3 — hãy cài phiên bản mới nhất.</li>
       <li><b>Không phải trang web thông thường</b>: dùng trên trang sản phẩm, không phải tab mới hay trang cài đặt.</li>
       <li><b>Sau khi cập nhật ứng dụng</b>: nhấn biểu tượng tải lại ⟳ trên tiện ích trong <code>chrome://extensions</code>.</li>
+      <li><b>Nâng cấp từ 1.1.4 trở về trước</b>: tiện ích cũ được tải từ thư mục ứng dụng. Hãy xóa nó, rồi tải <code>Tien ich So sanh gia</code> từ màn hình như bước 2.</li>
     </ul>
   </div>
 </section>
@@ -268,39 +276,39 @@
 
     <h3><span data-l="zh">移除瀏覽器擴充</span><span data-l="en">Remove the browser extension</span><span data-l="vi">Gỡ tiện ích trình duyệt</span></h3>
     <ol data-l="zh">
-      <li><b>最快的方法</b>：在瀏覽器工具列的擴充圖示上按右鍵 → <b>從 Chrome 中移除</b>（Edge 為「從 Microsoft Edge 移除」）→ 再按一次「移除」確認。</li>
-      <li>或是在網址列輸入 <code>chrome://extensions</code>（Edge：<code>edge://extensions</code>），找到「價格比對小幫手」，❶ 按 <b>移除</b> → 確認。</li>
+      <li><b>最快的方法</b>：在瀏覽器工具列的擴充圖示上按右鍵 → <b class="danger-btn">從 Chrome 中移除</b>（Edge 為「從 Microsoft Edge 移除」）→ 再按一次「移除」確認。</li>
+      <li>或是在網址列輸入 <code>chrome://extensions</code>（Edge：<code>edge://extensions</code>），找到「價格比對小幫手」，❶ 按 <b class="danger-btn">移除</b> → 確認。</li>
       <li>只是暫時不想用：把擴充右下角的開關關掉即可，之後打開就能繼續用。</li>
     </ol>
     <ol data-l="en">
-      <li><b>Quickest</b>: right-click the extension icon on the toolbar → <b>Remove from Chrome</b> (Edge: "Remove from Microsoft Edge") → confirm.</li>
-      <li>Or go to <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), find "Price Compare Helper", ❶ click <b>Remove</b> → confirm.</li>
+      <li><b>Quickest</b>: right-click the extension icon on the toolbar → <b class="danger-btn">Remove from Chrome</b> (Edge: "Remove from Microsoft Edge") → confirm.</li>
+      <li>Or go to <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), find "Price Compare Helper", ❶ click <b class="danger-btn">Remove</b> → confirm.</li>
       <li>Just pausing it? Turn off the switch on the extension card; turn it back on any time.</li>
     </ol>
     <ol data-l="vi">
-      <li><b>Nhanh nhất</b>: nhấp chuột phải vào biểu tượng tiện ích trên thanh công cụ → <b>Xóa khỏi Chrome</b> (Edge: "Xóa khỏi Microsoft Edge") → xác nhận.</li>
-      <li>Hoặc vào <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), tìm "Trợ lý so sánh giá", ❶ nhấn <b>Xóa</b> → xác nhận.</li>
+      <li><b>Nhanh nhất</b>: nhấp chuột phải vào biểu tượng tiện ích trên thanh công cụ → <b class="danger-btn">Xóa khỏi Chrome</b> (Edge: "Xóa khỏi Microsoft Edge") → xác nhận.</li>
+      <li>Hoặc vào <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), tìm "Trợ lý so sánh giá", ❶ nhấn <b class="danger-btn">Xóa</b> → xác nhận.</li>
       <li>Chỉ tạm ngừng? Tắt công tắc trên thẻ tiện ích; bật lại bất cứ lúc nào.</li>
     </ol>
     <img class="shot small" style="max-width:440px" src="img/ext-remove.png" alt="remove extension">
 
     <h3><span data-l="zh">解除安裝程式</span><span data-l="en">Uninstall the app</span><span data-l="vi">Gỡ cài đặt ứng dụng</span></h3>
     <ol data-l="zh">
-      <li>在程式按「設定」→「工具」列的 <b>解除安裝</b> → 確認。程式會自動關閉並開始解除安裝。</li>
+      <li>在程式按「設定」→「工具」列紅色的 <b class="danger-btn">解除安裝</b> → 確認。程式會自動關閉並開始解除安裝。</li>
       <li>或是 Windows「設定」→「應用程式」→「已安裝的應用程式」→ 找到「價格比對」→「⋯」→ <b>解除安裝</b>。</li>
-      <li>程式、桌面捷徑和開始功能表項目都會刪除。<b>Excel 紀錄檔會保留</b>，不會遺失。</li>
+      <li>程式、桌面捷徑、桌面的 <code>價格比對擴充</code> 資料夾和開始功能表項目都會刪除（記得也把瀏覽器裡的擴充移除）。<b>Excel 紀錄檔會保留</b>，不會遺失。</li>
       <li>想連設定一起刪除：在檔案總管網址列輸入 <code>%APPDATA%\PriceCompare</code>，刪除這個資料夾。Excel 檔在「文件」資料夾，不需要也可以刪掉。</li>
     </ol>
     <ol data-l="en">
-      <li>In the app click Settings → <b>Uninstall</b> in the Tools row → confirm. The app closes and the uninstaller starts.</li>
+      <li>In the app click Settings → red <b class="danger-btn">Uninstall</b> button in the Tools row → confirm. The app closes and the uninstaller starts.</li>
       <li>Or Windows Settings → Apps → Installed apps → "Price Compare" → "⋯" → <b>Uninstall</b>.</li>
-      <li>The app, desktop shortcut and Start menu entries are removed. <b>Your Excel log is kept.</b></li>
+      <li>The app, desktop shortcut, the <code>Price Compare Extension</code> folder on the desktop and Start menu entries are removed (remember to remove the extension from the browser too). <b>Your Excel log is kept.</b></li>
       <li>To also remove settings, type <code>%APPDATA%\PriceCompare</code> in File Explorer's address bar and delete that folder. The Excel file is in Documents; delete it if you don't need it.</li>
     </ol>
     <ol data-l="vi">
-      <li>Trong ứng dụng nhấn Cài đặt → <b>Gỡ cài đặt</b> ở hàng Công cụ → xác nhận. Ứng dụng sẽ đóng và trình gỡ cài đặt bắt đầu.</li>
+      <li>Trong ứng dụng nhấn Cài đặt → nút đỏ <b class="danger-btn">Gỡ cài đặt</b> ở hàng Công cụ → xác nhận. Ứng dụng sẽ đóng và trình gỡ cài đặt bắt đầu.</li>
       <li>Hoặc Cài đặt Windows → Ứng dụng → Ứng dụng đã cài → "So sánh giá" → "⋯" → <b>Gỡ cài đặt</b>.</li>
-      <li>Ứng dụng, lối tắt và mục trong menu Start sẽ bị xóa. <b>File Excel của bạn được giữ lại.</b></li>
+      <li>Ứng dụng, lối tắt, thư mục <code>Tien ich So sanh gia</code> trên màn hình và mục trong menu Start sẽ bị xóa (nhớ xóa cả tiện ích trong trình duyệt). <b>File Excel của bạn được giữ lại.</b></li>
       <li>Muốn xóa cả cài đặt: gõ <code>%APPDATA%\PriceCompare</code> vào thanh địa chỉ của File Explorer và xóa thư mục đó. File Excel nằm trong Documents; có thể xóa nếu không cần.</li>
     </ol>
   </div>

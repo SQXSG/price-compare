@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.1.5",
+    "date": "2026-12-08",
+    "zh": [
+      "安裝後擴充資料夾「價格比對擴充」直接放在桌面，在 Chrome 載入時更好找",
+      "「解除安裝」按鈕改成紅色，網站的移除教學也標成紅色",
+      "更新擴充教學"
+    ],
+    "en": [
+      "The \"Price Compare Extension\" folder is now placed on the desktop, so it's easy to find when loading it in Chrome",
+      "The \"Uninstall\" button is now red, and so are the removal steps on the website",
+      "Updated the extension guide"
+    ],
+    "vi": [
+      "Thư mục \"Tien ich So sanh gia\" giờ được đặt trên màn hình, dễ tìm khi tải vào Chrome",
+      "Nút \"Gỡ cài đặt\" giờ có màu đỏ, các bước gỡ trên trang web cũng vậy",
+      "Cập nhật hướng dẫn cài tiện ích"
+    ]
+  },
+  {
     "version": "1.1.4",
     "date": "2026-12-08",
     "zh": [

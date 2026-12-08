@@ -65,7 +65,7 @@ jobs:
         run: |
           Start-Process out/PriceCompare-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/LANG=vi", "/TASKS=desktopicon", "/NORESTART" -Wait
           $app = Join-Path $env:LOCALAPPDATA "Programs\PriceCompare"
-          foreach ($f in "PriceCompare.exe", "extension\manifest.json", "language.txt") {
+          foreach ($f in "PriceCompare.exe", "language.txt", "extension_path.txt") {
             if (-not (Test-Path (Join-Path $app $f))) { throw "缺少 $f" }
           }
           $lang = (Get-Content (Join-Path $app "language.txt") -Raw).Trim()
@@ -76,7 +76,13 @@ jobs:
           $desk = [Environment]::GetFolderPath('Desktop')
           Get-ChildItem $desk -Filter *.lnk | ForEach-Object { Write-Output "desktop: $($_.Name)" }
           if (-not (Get-ChildItem $desk -Filter *.lnk)) { throw "沒有桌面捷徑" }
+          $ext = (Get-Content (Join-Path $app "extension_path.txt") -Raw -Encoding utf8).Trim()
+          Write-Output "extension: $ext"
+          if (-not (Test-Path (Join-Path $ext "manifest.json"))) { throw "桌面沒有擴充資料夾" }
+          if ((Split-Path $ext -Parent) -ne $desk) { throw "擴充資料夾不在桌面" }
           Start-Process (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT" -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path $ext); $i++) { Start-Sleep 1 }
+          if (Test-Path $ext) { throw "解除安裝後桌面擴充資料夾還在" }
           Write-Output "OK"
       - uses: actions/upload-artifact@v4
         with:
