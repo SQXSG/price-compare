@@ -15,10 +15,10 @@ for name, (fn, dom) in list(shops.SHOPS.items()):
         return r
     shops.SHOPS[name] = (wrap, dom)
 
-SEEDS = ["SanDisk 隨身碟 64GB", "金士頓 隨身碟 128GB", "隨身碟 32GB", "Anker 行動電源 10000mAh", "行動電源 20000mAh",
-         "PILOT 擦擦筆 0.5", "中性筆 0.5 黑", "無印良品 筆記本", "筆記本 A5",
-         "UNIQLO 圓領T恤 男", "素面 純棉 T恤", "牛仔褲 男 直筒", "Nike 運動鞋 男",
-         "象印 保溫瓶 480ml", "保溫瓶 500ml 不鏽鋼", "舒潔 抽取式衛生紙", "羅技 滑鼠 無線"]
+SEEDS = ["SanDisk 隨身碟 64GB", "金士頓 隨身碟 128GB", "創見 隨身碟 256GB", "microSD 記憶卡 64GB", "小米 行動電源",
+         "Anker 行動電源 10000mAh", "斑馬 原子筆", "uni 自動鉛筆 0.5", "中性筆 0.5 黑", "筆記本 A5",
+         "adidas 帽T", "素面 帽T 男", "條紋 襯衫 女", "素面 純棉 T恤", "牛仔褲 男 直筒",
+         "膳魔師 保溫杯 350ml", "保溫瓶 500ml 不鏽鋼", "舒潔 抽取式衛生紙", "國際牌 吹風機", "iPhone 15 保護殼", "羅技 滑鼠 無線"]
 out = []
 for seed in SEEDS:
     origs = []

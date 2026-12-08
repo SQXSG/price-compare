@@ -27,7 +27,7 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
             "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|\d+[a-z]{1,2}\d*x\d+"
                        # 介面、標準不是型號（USB3.2、Gen1、WiFi6、藍牙5.0、DDR4、PD3.0、4K、5G）
-                       r"|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
+                       r"|(\d+[gt]b?)+|r\d+n|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
 
 
 # 商品種類：同品牌、同輸出（例如 100W）時，行動電源和充電線的名稱很像，要先分清楚是哪一種東西。
@@ -149,12 +149,36 @@ def model_codes(s: str) -> set:
     return out
 
 
+def _fmt_spec(v, u):
+    """2048gb → 2TB、1500ml → 1.5L，給人看的寫法"""
+    if u == "gb" and v >= 1024:
+        return f"{v / 1024:g}TB"
+    if u == "ml" and v >= 1000:
+        return f"{v / 1000:g}L"
+    if u == "g" and v >= 1000:
+        return f"{v / 1000:g}kg"
+    return f"{v:g}{u.upper() if u in ('gb', 'mb', 'tb') else u}"
+
+
 def specs(s: str) -> dict:
     d = {}
     raw = unicodedata.normalize("NFKC", s or "")
     n = norm(re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), raw))
     for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
+    # 儲存裝置的「64G」是 64GB，不是 64 公克
+    if "g" in d and (d.keys() & {"gb", "tb"} or categories(s).keys() & {"storage", "phone", "tablet", "laptop"}):
+        caps = {v for v in d["g"] if v >= 1 and (int(v) & (int(v) - 1)) == 0 and v == int(v)}
+        if caps:
+            d.setdefault("gb", set()).update(caps)
+            d["g"] -= caps
+            if not d["g"]:
+                del d["g"]
+    # 換成同一種單位比較（2TB = 2048GB、1.5L = 1500ml、1kg = 1000g）
+    for u, base, k in (("tb", "gb", 1024), ("l", "ml", 1000), ("公升", "ml", 1000), ("毫升", "ml", 1),
+                       ("kg", "g", 1000), ("公斤", "g", 1000), ("公克", "g", 1)):
+        if u in d:
+            d.setdefault(base, set()).update(v * k for v in d.pop(u))
     return d
 
 
@@ -194,12 +218,15 @@ _GENDER_F = re.compile(r"(?<!男)女(款|裝|生|士|性|用|版|童)?")
 _UNISEX = re.compile(r"男女|中性(?!筆)|unisex|情侶")
 NO_BRAND = re.compile(r"無品牌|no ?brand|mit|台灣製|台灣製造|自有品牌|副廠|通用")
 # 「容量」類的單位：同品牌同種類只差這些，就是同一款的不同容量
-CAPACITY_UNITS = ["gb", "tb", "mb", "mah", "ml", "毫升", "l", "公升", "g", "公克", "kg", "公斤", "oz",
+CAPACITY_UNITS = ["gb", "tb", "mb", "mah", "ml", "毫升", "l", "公升", "g", "公克", "kg", "公斤", "oz", "w",
                   "抽", "入", "片", "顆", "包", "罐", "瓶", "張", "捲"]
 SPEC_PRIORITY = ["tb", "gb", "mah", "w", "吋", "寸", "ml", "毫升", "l", "公升", "kg", "公斤", "g", "公克", "mm", "cm",
                  "抽", "入", "片", "顆", "包", "罐", "瓶", "件", "組"]
 
 
+GENERIC_LATIN = {"usb", "type", "typec", "led", "lcd", "wifi", "pd", "qc", "otg", "ssd", "hdmi", "mm", "cm", "pro",
+                 "max", "mini", "plus", "ins", "diy", "mit", "pchome", "type-c", "micro", "lightning", "mah", "gb",
+                 "tb", "set", "pcs", "new", "hot", "the", "and", "for", "with"}
 CLOTHING = {"top", "outer", "bottom", "dress", "underwear", "socks", "shoes", "hat"}
 
 
@@ -236,6 +263,11 @@ KNOWN_BRANDS = [
 ]
 
 
+SHOP_TAG = re.compile(r"小鋪|商店|店|館|舖|鋪|屋|坊|生活|職人|驗證|好物|評價|含稅|現貨|發票|免運|代購|直營|授權|購物|"
+                      r"otg|接口|速發|快速|熱賣|夏季|冬季|新款|新品|日本|韓國|美國|台灣|公司貨|正品|可選|任選|專區|"
+                      r"pchome|momo|蝦皮|露天|yahoo|出貨|批發|訂製|客製|嚴選|精選|優選|必買|網紅|爆款|實拍|特惠|優惠")
+
+
 def find_brand(title: str) -> str:
     n = norm(title)
     for b in sorted(KNOWN_BRANDS, key=len, reverse=True):
@@ -253,14 +285,17 @@ def guess_brand(product: dict) -> str:
     name = unicodedata.normalize("NFKC", product.get("name", ""))
     if b:
         return "" if NO_BRAND.fullmatch(norm(b)) else b
-    m = re.match(r"\s*[【\[]([^】\]]{2,20})[】\]]", name)
-    if m:
+    known = find_brand(name)
+    if known:
+        return known
+    # 標題開頭的【…】常常是品牌，但也常常是賣場的標語（【現貨】【高評價】【3C驗證】），要排除
+    for m in re.finditer(r"[【\[]([^】\]]{2,20})[】\]]", name[:40]):
         cand = m.group(1).strip()
         n = norm(cand)
-        if not NO_BRAND.search(n) and not any(w in n for w in NOISE) and not categories(cand) \
-                and not SPEC_RE.search(n) and not re.search(r"\d{2,}", n):
+        if not NO_BRAND.search(n) and not any(w in n for w in NOISE) and not SHOP_TAG.search(n) \
+                and not categories(cand) and not SPEC_RE.search(n) and not re.search(r"\d", n):
             return cand
-    return find_brand(name)
+    return ""
 
 
 def key_spec(name: str) -> str:
@@ -300,22 +335,38 @@ def build_queries(product: dict) -> list:
             # 衣服、鞋子：男女款不同就是不同商品，搜尋時一起帶上
             g = gender(name) if main_category(name) & CLOTHING else ""
             qs.append(" ".join(x for x in (b, {"m": "男", "f": "女"}.get(g, ""), cat, spec) if x))
-    elif cat:
+    else:
+        codes = model_codes(name)
         n = norm(name)
-        attrs = sorted(materials(name), key=n.find) + sorted({w for g in styles(name) for w in g}, key=n.find)
-        g = gender(name)
-        color = [c for c in COLORS if c in n and c != "鈦"][:1]
-        words = [w for w in attrs[:3] + ([{"m": "男", "f": "女"}[g]] if g in "mf" and g else []) + [cat] + color + [spec] if w]
-        qs.append(" ".join(words))
+        # 標題裡有型號或英文系列名（例如 M331、DUNK LOW）：多半是有品牌的商品，只是標題沒寫品牌，用名稱搜比較準
+        latin = [w for w in re.findall(r"[a-z][a-z\-]{2,}", n) if w not in GENERIC_LATIN]
+        if codes or latin:
+            qs += old[:1]
+        if cat:
+            attrs = sorted(materials(name), key=n.find) + sorted({w for g in styles(name) for w in g}, key=n.find)
+            g = gender(name)
+            color = [c for c in COLORS if not c.isascii() and len(c) == 1 and c + "色" in n][:1]
+            words = [w for w in attrs[:3] + ([{"m": "男", "f": "女"}[g]] if g in ("m", "f") else []) + [cat] + color + [spec] if w]
+            # 只有種類、男女（例如「男 休閒鞋」）太籠統，不用
+            if (attrs or color or spec) and " ".join(words) not in qs:
+                qs.append(" ".join(words))
     for q in old:
         if q not in qs:
             qs.append(q)
     return qs[:3]
 
 
+def strip_tags(name: str) -> str:
+    """拿掉賣場標語的【…】（【現貨】【PChome 24h購物】【3C驗證】），品牌的【SanDisk】保留。"""
+    def keep(m):
+        n = norm(m.group(1))
+        return " " if SHOP_TAG.search(n) or any(w in n for w in NOISE) or NO_BRAND.search(n) else m.group(0)
+    return re.sub(r"[【\[]([^】\]]{1,24})[】\]]", keep, unicodedata.normalize("NFKC", name or ""))
+
+
 def _build_queries_by_name(product: dict) -> list:
     """回傳要拿去各網站搜尋的關鍵字（最精準的放前面）。"""
-    name = product.get("name", "")
+    name = strip_tags(product.get("name", ""))
     forms = brand_forms(product.get("brand", ""))
     brand = norm(product.get("brand", "")).split(" ")[0] if product.get("brand") else ""
     codes = model_codes(name) | (model_codes(product.get("model", "")) if isinstance(product.get("model"), str) else set())
@@ -364,7 +415,8 @@ def classify(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str, 
     s, note, info = _score(orig, cand_title, cand_price)
     if info.get("variant") and info["base"] >= 0.45:
         # 同品牌、同種類，只差容量：另外分一類列出來，分數放在相同商品後面
-        return round(min(info["base"], 0.69) * 0.95, 3), note, "variant_cap" if info["cap"] else "variant"
+        kind = ("variant_cap" if info["cap"] else "variant") + ("" if info["brand"] else "_nb")
+        return round(min(info["base"], 0.69) * 0.95, 3), note, kind
     return s, note, "same"
 
 
@@ -437,7 +489,7 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         s *= 0.6
         cap = all(u in CAPACITY_UNITS for u in diff)
         notes.append(t("n_capacity" if cap else "n_spec", s="、".join(
-            f"{'/'.join(f'{v:g}' for v in sorted(cs[u]))}{u}" for u in diff)))
+            "/".join(_fmt_spec(v, u) for v in sorted(cs[u])) for u in diff)))
 
     o_cat, c_cat = main_category(o_name), main_category(cand_title)
     cat_diff = bool(o_cat and c_cat and not (o_cat & c_cat))
@@ -458,10 +510,16 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     if low_price:
         s *= 0.5
         notes.append(t("n_price"))
+    counted = cs.keys() & {"抽", "包", "入", "片", "張", "捲", "顆", "罐", "瓶", "件", "組"}
+    if op and cand_price and cand_price > op * 3 and not diff and not (counted & os_.keys()):
+        # 價格是原商品的好幾倍：多半是多入組、套組或整箱（標題寫得出數量的，單價會另外算）
+        s *= 0.85 if counted else 0.75
+        notes.append(t("n_bundle"))
     info = {}
-    if diff and (brand_hit or model_hit or not forms) and not cat_diff and not acc_hit and (o_cat & c_cat or not o_cat):
+    if diff and not (oc and cc and not model_hit) and (brand_hit or model_hit or not forms) and not cat_diff and not acc_hit and (o_cat & c_cat or not o_cat):
         # 只差容量／規格：不扣規格分數另外算一個基本分，用來分類成「不同容量」
-        info = {"variant": True, "base": before_spec, "cap": all(u in CAPACITY_UNITS for u in diff)}
+        info = {"variant": True, "base": before_spec, "cap": all(u in CAPACITY_UNITS for u in diff),
+                "brand": brand_hit or model_hit}
         if low_price and not all(u in CAPACITY_UNITS for u in diff):
             info["base"] *= 0.5
     return round(s, 3), "; ".join(notes), info
