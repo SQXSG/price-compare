@@ -445,10 +445,15 @@ class App:
     def _install_update(self, path):
         self.log(t("update_installing"))
         updater.run_installer(path)
-        # 關閉程式，安裝程式才能覆蓋檔案；裝好後會自動重新打開
-        if self.server:
-            self.server.shutdown()
-        self.root.after(300, self.root.destroy)
+        # 關閉程式，安裝程式才能覆蓋檔案；裝好後會自動重新打開。
+        # 一定要確實結束整個程式：以前只關視窗，Windows 上程式還留在背景，安裝程式關不掉它就放棄安裝了
+        self.root.after(300, self._exit_now)
+
+    def _exit_now(self):
+        try:
+            self.root.destroy()
+        finally:
+            os._exit(0)
 
     # ---------- 解除安裝 ----------
     def uninstall(self, parent):
@@ -462,9 +467,7 @@ class App:
         # 先開移除擴充的教學，再啟動解除安裝程式並關閉本程式（程式開著無法刪除）
         webbrowser.open(SITE + "#remove")
         subprocess.Popen([unins], close_fds=True)
-        if self.server:
-            self.server.shutdown()
-        self.root.after(200, self.root.destroy)
+        self.root.after(200, self._exit_now)
 
     # ---------- 擴充伺服器 ----------
     def _start_server(self):

@@ -24,17 +24,20 @@
     "zh": [
       "設定新增「檢查更新」：打開網站的更新日誌並檢查最新版本，有新版時詢問是否更新",
       "按「是」會自動下載（檢查檔案完整）、安裝並重新打開程式，覆蓋原本的程式資料夾與桌面的擴充資料夾，Excel 紀錄與設定保留",
-      "更新後瀏覽器擴充會自動重新載入新版，不用再到 chrome://extensions 手動按重新整理（擴充 1.5.1）"
+      "更新後瀏覽器擴充會自動重新載入新版，不用再到 chrome://extensions 手動按重新整理（擴充 1.5.1）",
+      "修正：按「是」更新後舊程式沒有完全關閉，安裝程式關不掉它就放棄安裝，所以沒有更新成功"
     ],
     "en": [
       "New \"Check for updates\" in Settings: opens the changelog on the website, checks the latest version and asks whether to update",
       "Click \"Yes\" to download (with an integrity check), install and reopen automatically; the app folder and the extension folder on your desktop are replaced, your Excel log and settings are kept",
-      "After an update the browser extension reloads the new version by itself, no need to click reload in chrome://extensions (extension 1.5.1)"
+      "After an update the browser extension reloads the new version by itself, no need to click reload in chrome://extensions (extension 1.5.1)",
+      "Fixed: after clicking \"Yes\" the old app didn't fully close, so the installer gave up and nothing was updated"
     ],
     "vi": [
       "Cài đặt có thêm \"Kiểm tra cập nhật\": mở nhật ký cập nhật trên trang web, kiểm tra phiên bản mới nhất và hỏi có muốn cập nhật không",
       "Nhấn \"Có\" để tự tải (có kiểm tra tính toàn vẹn), cài và mở lại; thư mục ứng dụng và thư mục tiện ích trên màn hình được thay mới, file Excel và cài đặt được giữ nguyên",
-      "Sau khi cập nhật, tiện ích trình duyệt tự tải lại bản mới, không cần nhấn tải lại trong chrome://extensions (tiện ích 1.5.1)"
+      "Sau khi cập nhật, tiện ích trình duyệt tự tải lại bản mới, không cần nhấn tải lại trong chrome://extensions (tiện ích 1.5.1)",
+      "Sửa lỗi: sau khi nhấn \"Có\", ứng dụng cũ không đóng hẳn nên trình cài đặt bỏ cuộc và không cập nhật được"
     ]
   },
   {

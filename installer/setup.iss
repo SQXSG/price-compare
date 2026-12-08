@@ -22,7 +22,8 @@ WizardStyle=modern
 ShowLanguageDialog=yes
 UninstallDisplayName={cm:AppTitle}
 UninstallDisplayIcon={app}\PriceCompare.exe
-CloseApplications=yes
+; 更新時程式還開著的話強制關閉（否則安裝程式會放棄安裝）
+CloseApplications=force
 
 [Languages]
 Name: "zh_tw"; MessagesFile: "ChineseTraditional.isl"
