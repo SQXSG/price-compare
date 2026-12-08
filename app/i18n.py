@@ -135,6 +135,7 @@ T = {
     "n_color": ("顏色不同", "different color", "khác màu"),
     "n_version": ("版本可能不同", "version may differ", "có thể khác phiên bản"),
     "n_spec": ("規格不同：{s}", "different spec: {s}", "khác thông số: {s}"),
+    "n_category": ("商品種類不同", "different kind of product", "khác loại sản phẩm"),
     "n_accessory": ("可能是配件", "may be an accessory", "có thể là phụ kiện"),
     "n_price": ("價格差異過大", "price too different", "giá chênh lệch quá lớn"),
     # Excel

@@ -24,10 +24,12 @@ jobs:
           "VERSION = `"$v`"" | Out-File -Encoding utf8 app/version.py
           Write-Output "version $v"
       - run: pip install -r requirements.txt pyinstaller
-      - name: 測試建立桌面捷徑
+      - name: 測試桌面捷徑與比對規則
         env:
           PYTHONIOENCODING: utf-8
-        run: python tests/test_shortcut.py
+        run: |
+          python tests/test_shortcut.py
+          python tests/test_matcher.py
       - run: pyinstaller --noconfirm --onefile --windowed --name PriceCompare --paths app app/main.py
       - name: 準備安裝程式語言檔（繁體中文、越南文）
         env:

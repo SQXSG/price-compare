@@ -25,6 +25,68 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|\d+[a-z]{1,2}\d*x\d+")
 
 
+# 商品種類：同品牌、同輸出（例如 100W）時，行動電源和充電線的名稱很像，要先分清楚是哪一種東西。
+# A 類是「給別的東西用的配件」，只要出現就算主要種類（例如「耳機收納包」是收納包）；
+# B 類是一般商品；C 類（線材）只有在沒有 B 類時才算主要種類（「行動電源 附充電線」還是行動電源）。
+CATEGORIES = [
+    # (種類, 等級, 關鍵字)
+    ("case", "A", ["保護殼", "手機殼", "保護套", "皮套", "防摔殼", "case", "cover"]),
+    ("protector", "A", ["保護貼", "玻璃貼", "保護膜", "螢幕貼", "鏡頭貼", "貼膜"]),
+    ("strap", "A", ["錶帶", "腕帶", "掛繩", "手機繩", "strap"]),
+    ("bag", "A", ["收納包", "收納盒", "收納袋", "保護包", "攜行包", "電腦包", "包包"]),
+    ("keycap", "A", ["鍵帽", "keycap"]),
+    ("mousepad", "A", ["滑鼠墊", "鼠墊", "mousepad", "mouse pad"]),
+    ("tips", "A", ["耳塞套", "耳帽", "耳墊", "耳罩套", "替換耳塞"]),
+    ("stand", "A", ["支架", "立架", "手機架", "車架", "stand", "holder"]),
+    ("wireless_charger", "B", ["無線充電盤", "無線充電座", "無線充電器", "無線充電板"]),
+    ("powerbank", "B", ["行動電源", "移動電源", "行充", "充電寶", "power bank", "powerbank"]),
+    ("charger", "B", ["充電器", "充電頭", "快充頭", "豆腐頭", "電源供應器", "變壓器", "旅充", "車充", "charger"]),
+    ("hub", "B", ["集線器", "擴充座", "擴展塢", "轉接器", "轉接頭", "讀卡機", "hub", "dock", "adapter"]),
+    ("power_strip", "B", ["延長線", "電源線組", "插座"]),
+    ("earphones", "B", ["耳機", "耳罩", "耳麥", "earbuds", "headphones", "headset", "earphones"]),
+    ("speaker", "B", ["喇叭", "音響", "音箱", "speaker", "soundbar"]),
+    ("mouse", "B", ["滑鼠", "mouse"]),
+    ("keyboard", "B", ["鍵盤", "keyboard"]),
+    ("phone", "B", ["手機", "smartphone"]),
+    ("tablet", "B", ["平板", "tablet", "ipad"]),
+    ("laptop", "B", ["筆電", "筆記型電腦", "notebook", "laptop", "macbook"]),
+    ("monitor", "B", ["螢幕", "顯示器", "monitor"]),
+    ("storage", "B", ["隨身碟", "記憶卡", "硬碟", "固態硬碟", "ssd", "sd卡"]),
+    ("watch", "B", ["手錶", "智慧錶", "手環", "smartwatch"]),
+    ("camera", "B", ["相機", "攝影機", "鏡頭", "camera", "webcam"]),
+    ("cable", "C", ["充電線", "傳輸線", "快充線", "數據線", "編織線", "連接線", "訊號線", "線材", "lightning線",
+                    "type-c線", "usb線", "cable"]),
+]
+_CAT_WORDS = sorted(((w, c, lv) for c, lv, ws in CATEGORIES for w in ws), key=lambda x: -len(x[0]))
+_FOR_RE = re.compile(r"(適用|相容|專用|for)\s*\S*")
+
+
+def categories(s: str) -> dict:
+    """找出標題裡的商品種類 {種類: 等級}。長的字先比，「滑鼠墊」不會被當成「滑鼠」。
+    「適用 XXX」「for XXX」後面的字是說給誰用，不算這個商品的種類。"""
+    n = _FOR_RE.sub(" ", norm(s))
+    found = {}
+    for w, c, lv in _CAT_WORDS:
+        if w.isascii():
+            hit = re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", n)
+        else:
+            hit = w in n
+        if hit:
+            found[c] = lv
+            n = n.replace(w, " ")
+    return found
+
+
+def main_category(s: str):
+    """主要種類：A 類 > B 類 > C 類。同一等級有好幾種時回傳全部（集合）。"""
+    found = categories(s)
+    for lv in "ABC":
+        got = {c for c, l in found.items() if l == lv}
+        if got:
+            return got
+    return set()
+
+
 BRAND_ALIASES = {
     "logitech": "羅技", "sony": "索尼", "apple": "蘋果", "samsung": "三星", "asus": "華碩", "acer": "宏碁",
     "panasonic": "國際牌", "philips": "飛利浦", "dyson": "戴森", "xiaomi": "小米", "lenovo": "聯想",
@@ -98,7 +160,11 @@ def build_queries(product: dict) -> list:
         raw = [t for t in LATIN_RE.findall(norm(name + " " + str(product.get("model", ""))))
                if re.sub(r"[\-./]", "", t) in codes]
         best = max(raw, key=len) if raw else max(codes, key=len)
-        qs.append(f"{brand} {best}".strip() if brand and brand not in best else best)
+        q1 = f"{brand} {best}".strip() if brand and brand not in best else best
+        # 型號搜尋也加上種類，同型號系列的配件（線、殼）比較不會排在前面
+        mc = main_category(name)
+        cw = [w for w, c, lv in _CAT_WORDS if c in mc and w in norm(name)]
+        qs.append(f"{q1} {cw[0]}" if cw and cw[0] not in q1 else q1)
     if forms and not any(f in norm(name) for f in forms):
         name = f"{product.get('brand', '')} {name}"
     cleaned = clean_name(name)
@@ -110,6 +176,10 @@ def build_queries(product: dict) -> list:
         short.append(w)
         total += len(w)
     q2 = " ".join(short) or cleaned[:30]
+    # 搜尋字被截短時，把商品種類（例如「行動電源」）補回去，免得搜到同品牌的其他東西
+    cat_words = [w for w, c, lv in _CAT_WORDS if c in main_category(name) and w in cleaned]
+    if cat_words and cat_words[0] not in q2:
+        q2 = f"{q2} {cat_words[0]}"
     if q2 and q2 not in qs:
         qs.append(q2)
     q3 = " ".join(words[:4])
@@ -168,8 +238,16 @@ def score(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str]:
         notes.append(t("n_spec", s="、".join(
             f"{'/'.join(f'{v:g}' for v in sorted(cs[u]))}{u}" for u in diff)))
 
+    o_cat, c_cat = main_category(o_name), main_category(cand_title)
+    cat_diff = bool(o_cat and c_cat and not (o_cat & c_cat))
+    if cat_diff:
+        # 種類不同（例如行動電源 vs 充電線），名稱再像、型號再像都不是同一個商品
+        s *= 0.3
+        notes.append(t("n_category"))
+
     acc = [w for w in ACCESSORY if w in cn and w not in on]
-    if acc:
+    # 兩邊是同一種商品時（例如都是行動電源），標題裡的「附充電線」只是贈品，不算配件
+    if acc and not cat_diff and not (o_cat & c_cat):
         s *= 0.3
         notes.append(t("n_accessory"))
 

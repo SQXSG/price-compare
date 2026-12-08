@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.2.1",
+    "date": "2026-12-08",
+    "zh": [
+      "比對時會先分辨商品種類（行動電源、充電線、充電器、滑鼠、滑鼠墊、保護殼…），同品牌、同輸出（例如 100W）的不同商品不會再被當成同一個",
+      "搜尋關鍵字會保留商品種類，減少搜到同品牌其他商品",
+      "「行動電源 附充電線」這類有贈品的標題不會再被誤判成配件"
+    ],
+    "en": [
+      "Matching now tells product types apart (power bank, cable, charger, mouse, mouse pad, case…), so different products from the same brand with the same output (e.g. 100W) are no longer mixed up",
+      "Search keywords keep the product type, so fewer other products from the same brand show up",
+      "Titles with bundled items such as \"power bank with cable\" are no longer flagged as accessories"
+    ],
+    "vi": [
+      "So khớp giờ phân biệt loại sản phẩm (sạc dự phòng, cáp, củ sạc, chuột, lót chuột, ốp lưng…), nên sản phẩm khác loại cùng hãng, cùng công suất (vd. 100W) không còn bị nhầm",
+      "Từ khóa tìm kiếm giữ lại loại sản phẩm, ít ra sản phẩm khác cùng hãng hơn",
+      "Tiêu đề có kèm quà như \"sạc dự phòng kèm cáp\" không còn bị coi là phụ kiện"
+    ]
+  },
+  {
     "version": "1.1.5",
     "date": "2026-12-08",
     "zh": [
