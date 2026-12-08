@@ -2,6 +2,9 @@ name: 打包並發佈 Windows 安裝程式
 on:
   push:
     branches: [main]
+    paths-ignore:          # 只改網站或說明時不用重新打包
+      - "docs/**"
+      - "README.md"
   workflow_dispatch:
 permissions:
   contents: write

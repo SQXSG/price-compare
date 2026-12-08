@@ -7,6 +7,9 @@
 <style>
   :root { --c: #305496; --bg: #f6f8fb; --tx: #1f2937; --mut: #6b7280; --pay: #c2410c; }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  section, h3 { scroll-margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--tx); background: #fff; line-height: 1.7; }
   header { background: var(--c); color: #fff; }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
