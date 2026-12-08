@@ -39,6 +39,7 @@ DEFAULTS = {
     "effort": "medium",
     "excel_path": "",
     "port": 52525,
+    "ext_tab_mode": "tab",      # 擴充搜尋 momo、蝦皮時：tab = 目前視窗的背景分頁；window = 另一個縮小的視窗
     "token": "",                # 瀏覽器擴充配對碼（舊版擴充或其他瀏覽器用；新版擴充不需要）
     "country": "TW",            # 搜尋地區（影響搜尋結果）
     "max_searches": 8,

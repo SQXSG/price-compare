@@ -13,6 +13,7 @@ import ai
 import compare_free
 import config
 import excel_log
+import ext_bridge
 import local_server
 import scraper
 import shortcut
@@ -60,6 +61,7 @@ class App:
         self.ui: queue.Queue = queue.Queue()
         self.pending = 0
         self.server = None
+        self.bridge = ext_bridge.Bridge(lambda: int(self.cfg["port"]), lambda: self.cfg.get("ext_tab_mode", "tab"))
 
         root.title(f"{t('app_title')}  v{VERSION}")
         root.geometry("1000x640")
@@ -172,7 +174,7 @@ class App:
                     result = ai.compare(page, self.cfg, log=say)
                 else:
                     say(t("searching"))
-                    result = compare_free.compare(page, log=say)
+                    result = compare_free.compare(page, log=say, bridge=self.bridge)
                 ok, msg = excel_log.append_result(self.cfg["excel_path"], result)
                 self.ui.put(("result", result))
                 say(msg if ok else "⚠ " + msg)
@@ -348,7 +350,8 @@ class App:
         try:
             self.server = local_server.start(
                 int(self.cfg["port"]), lambda: self.cfg["token"], lambda j: self.ui.put(("ext_job", j)),
-                trusted_ids=config.TRUSTED_EXTENSIONS, on_focus=lambda: self.ui.put(("focus", None)))
+                trusted_ids=config.TRUSTED_EXTENSIONS, on_focus=lambda: self.ui.put(("focus", None)),
+                bridge=self.bridge)
             self.log(t("ext_port", port=self.cfg['port']))
         except OSError as e:
             self.log(t("ext_port_fail", port=self.cfg['port'], e=e))
@@ -371,6 +374,7 @@ class App:
             "country": tk.StringVar(value=self.cfg["country"]),
             "max_searches": tk.StringVar(value=str(self.cfg["max_searches"])),
             "port": tk.StringVar(value=str(self.cfg["port"])),
+            "ext_tab_mode": tk.StringVar(value=self.cfg.get("ext_tab_mode", "tab")),
         }
         r = 0
 
@@ -390,6 +394,10 @@ class App:
         ttk.Radiobutton(mf, text=t("mode_ai"),
                         value="ai", variable=vars_["mode"]).pack(anchor="w")
         row(t("mode"), mf)
+        tf = ttk.Frame(f)
+        ttk.Radiobutton(tf, text=t("ext_tab_tab"), value="tab", variable=vars_["ext_tab_mode"]).pack(anchor="w")
+        ttk.Radiobutton(tf, text=t("ext_tab_window"), value="window", variable=vars_["ext_tab_mode"]).pack(anchor="w")
+        row(t("ext_tab_mode"), tf)
         ttk.Separator(f).grid(row=r, column=0, columnspan=3, sticky="we", pady=6); r += 1
         ttk.Label(f, text=t("ai_only"), foreground="gray").grid(row=r, column=0, columnspan=2, sticky="w"); r += 1
         row(t("api_key"), ttk.Entry(f, textvariable=vars_["api_key"], show="•", width=50))

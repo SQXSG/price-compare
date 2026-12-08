@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.2.3",
+    "date": "2026-12-08",
+    "zh": [
+      "momo、蝦皮改由瀏覽器擴充自動搜尋，結果直接一起比對，不用再自己打開網址",
+      "在程式貼網址時會自動叫醒擴充；擴充沒裝或沒回應時改顯示搜尋連結",
+      "設定新增「擴充搜尋 momo、蝦皮時」：在目前視窗開背景分頁（預設）或開在另一個縮小的視窗",
+      "蝦皮要求登入或驗證時，分頁會切到前面讓你處理",
+      "擴充更新為 1.4.0，需要到 chrome://extensions 按重新整理"
+    ],
+    "en": [
+      "momo and Shopee are now searched automatically by the browser extension and compared with the other results, no need to open links yourself",
+      "Pasting a link in the app wakes the extension; if it's missing or doesn't reply, search links are shown instead",
+      "New setting \"When the extension searches momo / Shopee\": background tab in the current window (default) or a separate minimized window",
+      "If Shopee asks you to log in or verify, the tab comes to the front for you",
+      "Extension updated to 1.4.0; click reload in chrome://extensions"
+    ],
+    "vi": [
+      "momo và Shopee giờ được tiện ích trình duyệt tự động tìm và so sánh cùng các kết quả khác, không cần tự mở link",
+      "Dán link trong ứng dụng sẽ đánh thức tiện ích; nếu chưa cài hoặc không phản hồi thì hiện liên kết tìm kiếm",
+      "Cài đặt mới \"Khi tiện ích tìm trên momo / Shopee\": tab nền trong cửa sổ hiện tại (mặc định) hoặc cửa sổ thu nhỏ riêng",
+      "Nếu Shopee yêu cầu đăng nhập hoặc xác minh, tab sẽ hiện lên để bạn xử lý",
+      "Tiện ích cập nhật lên 1.4.0; hãy nhấn tải lại trong chrome://extensions"
+    ]
+  },
+  {
     "version": "1.2.2",
     "date": "2026-12-08",
     "zh": [

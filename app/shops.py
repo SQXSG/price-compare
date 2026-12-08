@@ -84,6 +84,8 @@ BROWSER_SEARCH = {
     "蝦皮購物": "https://shopee.tw/search?keyword={q}",
 }
 
+BROWSER_DOMAINS = {"momo購物網": "momoshop.com.tw", "蝦皮購物": "shopee.tw"}
+
 # 網站名稱 → (搜尋函式, 網址關鍵字：原商品就在這個網站時用來排除自己)
 SHOPS = {
     "PChome 24h": (search_pchome, "pchome.com.tw"),

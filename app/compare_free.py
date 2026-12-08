@@ -15,12 +15,49 @@ class CompareError(Exception):
     pass
 
 
-def _search_site(name, fn, queries, prod, log):
+class NeedLogin(Exception):
+    """網站要求登入或驗證（交給使用者在瀏覽器處理）"""
+
+
+class NoExtension(Exception):
+    """擴充沒有回應（沒裝、瀏覽器沒開或逾時）"""
+
+
+def ext_searcher(bridge, site, tpl, domain):
+    """把「請擴充搜尋」包成跟其他網站一樣的搜尋函式。"""
+    def fn(q):
+        r = bridge.search(site, tpl.format(q=quote(q)))
+        if r.get("status") == "login":
+            raise NeedLogin()
+        if r.get("status") != "ok":
+            raise NoExtension()
+        out = []
+        for it in (r.get("items") or [])[:20]:
+            url = str(it.get("url", ""))
+            if not url.startswith("https://") or domain not in url.split("/")[2]:
+                continue
+            out.append({"site": site, "title": str(it.get("title", ""))[:300],
+                        "price": productmod.to_price(it.get("price")), "url": url})
+        return out
+    return fn
+
+
+def _search_site(name, fn, queries, prod, log, failed=None):
     best = {}
-    for q in queries:
+    for q in queries[:2] if failed is not None else queries:
         try:
             items = fn(q)
+        except NeedLogin:
+            log(t("ext_login", site=name))
+            failed.add(name)
+            return []
+        except NoExtension:
+            log(t("ext_none", site=name))
+            failed.add(name)
+            return []
         except Exception as e:  # 單一網站失敗不影響其他網站
+            if failed is not None:
+                failed.add(name)
             log(t("site_fail", site=name, e=type(e).__name__))
             return []
         for it in items:
@@ -37,7 +74,7 @@ def _search_site(name, fn, queries, prod, log):
     return ranked[:PER_SITE]
 
 
-def compare(page: dict, log=print) -> dict:
+def compare(page: dict, log=print, bridge=None) -> dict:
     prod = productmod.extract(page)
     if not prod["name"]:
         site = productmod.browser_only(page["url"])
@@ -50,13 +87,25 @@ def compare(page: dict, log=print) -> dict:
     log(t("identified", name=prod["name"]))
     log(t("keywords", q=" / ".join(queries)))
 
-    with ThreadPoolExecutor(max_workers=len(shops.SHOPS)) as ex:
+    # momo、蝦皮交給瀏覽器擴充搜尋（原商品就在那個網站時也要搜，才找得到其他賣家）
+    ext_sites = {}
+    if bridge is not None:
+        for name, tpl in shops.BROWSER_SEARCH.items():
+            ext_sites[name] = ext_searcher(bridge, name, tpl, shops.BROWSER_DOMAINS[name])
+        log(t("ext_searching", sites="、".join(ext_sites)))
+    failed = set()
+    with ThreadPoolExecutor(max_workers=len(shops.SHOPS) + len(ext_sites)) as ex:
         futs = {name: ex.submit(_search_site, name, fn, queries, prod, log)
                 for name, (fn, _domain) in shops.SHOPS.items()}
+        futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed)
+                     for name, fn in ext_sites.items()})
         offers = []
         for name, f in futs.items():
             found = f.result()
-            log(t("site_found", site=name, n=len(found)))
+            if name not in failed:
+                log(t("site_found", site=name, n=len(found)))
+            if name in ext_sites and not found:
+                failed.add(name)  # 擴充沒找到相符的商品，保留連結讓使用者自己看
             offers.extend(found)
     for o in offers:
         o.pop("_score", None)
@@ -81,5 +130,7 @@ def compare(page: dict, log=print) -> dict:
         summary = t("sum_none")
     for o in offers:
         o.pop("_same", None)
-    links = {name: tpl.format(q=quote(queries[0])) for name, tpl in shops.BROWSER_SEARCH.items()}
+    # 擴充沒搜到（沒裝、要登入、逾時）的網站，保留「在瀏覽器搜尋」連結
+    links = {name: tpl.format(q=quote(queries[0])) for name, tpl in shops.BROWSER_SEARCH.items()
+             if name not in ext_sites or name in failed}
     return {"product": prod, "offers": offers, "summary": summary, "search_links": links}

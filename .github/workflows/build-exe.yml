@@ -30,6 +30,7 @@ jobs:
         run: |
           python tests/test_shortcut.py
           python tests/test_matcher.py
+          python tests/test_bridge.py
       - run: pyinstaller --noconfirm --onefile --windowed --name PriceCompare --paths app app/main.py
       - name: 準備安裝程式語言檔（繁體中文、越南文）
         env:

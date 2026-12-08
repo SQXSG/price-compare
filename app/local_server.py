@@ -6,7 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None) -> ThreadingHTTPServer:
+def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None, bridge=None) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):  # 不要在主控台印出每個請求
             pass
@@ -41,6 +41,15 @@ def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None) -> Thread
         def do_GET(self):
             if self.path == "/ping":
                 self._send(200, {"ok": True, "app": "PriceCompare", "authed": self._authed()})
+            elif self.path.split("?")[0] == "/wake":
+                # 叫醒擴充的分頁：擴充的內容腳本看到這個網頁就會開始拿待辦
+                from ext_bridge import WAKE_PAGE
+                body = WAKE_PAGE.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
             elif self.path == "/focus" and on_focus:
                 # 只接受本機程式（不帶瀏覽器的 Sec-Fetch 標頭）或自己的擴充，避免網頁一直把視窗跳出來
                 if self.headers.get("Sec-Fetch-Site") and not self._authed():
@@ -53,6 +62,18 @@ def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None) -> Thread
         def do_POST(self):
             if self.path == "/check":  # 擴充測試連線用（POST 才會帶 Origin，能辨認是不是自己的擴充）
                 return self._send(200, {"ok": True, "app": "PriceCompare", "authed": self._authed()})
+            if self.path in ("/task", "/result"):
+                # 擴充幫忙搜尋 momo、蝦皮：只接受自己的擴充（或帶配對碼）
+                if not bridge or not self._authed():
+                    return self._send(403, {"ok": False})
+                if self.path == "/task":
+                    return self._send(200, {"ok": True, "task": bridge.poll()})
+                try:
+                    n = min(int(self.headers.get("Content-Length", 0)), 2_000_000)
+                    data = json.loads(self.rfile.read(n) or b"{}")
+                except ValueError:
+                    return self._send(400, {"ok": False})
+                return self._send(200, {"ok": bridge.deliver(data.get("id"), data)})
             if self.path != "/compare":
                 return self._send(404, {"ok": False})
             if not self._authed():
