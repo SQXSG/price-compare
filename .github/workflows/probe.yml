@@ -1,0 +1,15 @@
+name: probe-sites
+on:
+  push:
+    paths: ["tools/probe_sites.py", ".github/workflows/probe.yml"]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install playwright && python -m playwright install chromium
+      - run: python tools/probe_sites.py
+        env: {PYTHONIOENCODING: utf-8}
