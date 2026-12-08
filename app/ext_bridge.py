@@ -65,7 +65,7 @@ class Bridge:
     def active(self) -> bool:
         return time.time() - self._last_poll < POLL_FRESH
 
-    def _wake(self):
+    def wake(self):
         # 同一次比價只開一次叫醒分頁
         with self._lock:
             if time.time() - self._wake_at < PICKUP_TIMEOUT:
@@ -91,7 +91,7 @@ class Bridge:
             if not w["picked"] and not self.active():
                 if self.wake_failed:
                     return {"status": "none"}
-                self._wake()
+                self.wake()
             # 等擴充來拿：擴充一直在待命（只是前面還有工作在排隊）就繼續等，最多 QUEUE_TIMEOUT 秒
             start = time.time()
             while not w["picked"] and time.time() - start < QUEUE_TIMEOUT:

@@ -6,7 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None, bridge=None) -> ThreadingHTTPServer:
+def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None, bridge=None, ext_version=None) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):  # 不要在主控台印出每個請求
             pass
@@ -72,7 +72,9 @@ def start(port: int, get_token, on_job, trusted_ids=(), on_focus=None, bridge=No
                 except ValueError:
                     return self._send(400, {"ok": False})
                 if self.path == "/task":
-                    return self._send(200, {"ok": True, "task": bridge.poll(take=not data.get("busy"))})
+                    # ext_version：安裝資料夾裡擴充的版本；擴充發現跟自己不同就會自動重新載入
+                    return self._send(200, {"ok": True, "task": bridge.poll(take=not data.get("busy")),
+                                            "ext_version": ext_version() if ext_version else ""})
                 return self._send(200, {"ok": bridge.deliver(data.get("id"), data)})
             if self.path != "/compare":
                 return self._send(404, {"ok": False})

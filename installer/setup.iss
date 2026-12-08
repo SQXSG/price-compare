@@ -72,6 +72,8 @@ Root: HKCU; Subkey: "Software\Classes\pricecompare\shell\open\command"; ValueTyp
 [Run]
 Filename: "{app}\PriceCompare.exe"; Description: "{cm:LaunchProgram,{cm:AppTitle}}"; Flags: nowait postinstall skipifsilent
 Filename: "https://sqxsg.github.io/price-compare/#extension"; Description: "{cm:ExtGuide}"; Flags: shellexec nowait postinstall skipifsilent unchecked
+; 從程式裡「檢查更新」安裝時（/UPDATE=1），裝完自動重新打開程式
+Filename: "{app}\PriceCompare.exe"; Flags: nowait; Check: IsUpdate
 
 [InstallDelete]
 ; 舊版把擴充放在程式資料夾裡，改放桌面後刪掉舊的
@@ -83,6 +85,11 @@ Type: files; Name: "{app}\extension_path.txt"
 Type: dirifempty; Name: "{autodesktop}\{cm:ExtFolderDesk}"
 
 [Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Lines: TArrayOfString;

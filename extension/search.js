@@ -23,6 +23,7 @@ async function startLoop(wakeTabId) {
   if (looping) { if (wakeTabId) closeLater(wakeTabId); return; }
   looping = true;
   let last = Date.now();
+  let reload = false;
   const running = new Set();
   try {
     while (Date.now() - last < IDLE_STOP || running.size) {
@@ -35,7 +36,18 @@ async function startLoop(wakeTabId) {
       }
       let task = null;
       try {
-        task = (await api("/task")).task;
+        const res = await api("/task");
+        task = res.task;
+        // 程式更新後桌面資料夾裡是新版擴充：做完手上的工作就自動重新載入
+        if (!reload && res.ext_version && res.ext_version !== chrome.runtime.getManifest().version) {
+          // 同一個版本只重新載入一次（擴充若是從別的資料夾載入，版本永遠對不上，避免一直重新載入）
+          const { reloadedFor } = await chrome.storage.local.get("reloadedFor");
+          if (reloadedFor !== res.ext_version) {
+            await chrome.storage.local.set({ reloadedFor: res.ext_version });
+            reload = true;
+          }
+        }
+        if (reload && !task && !running.size) break;
         if (wakeTabId) { closeLater(wakeTabId); wakeTabId = null; }
       } catch (e) {
         break; // 程式關了
@@ -51,6 +63,10 @@ async function startLoop(wakeTabId) {
   } finally {
     looping = false;
     if (searchWindow) { chrome.windows.remove(searchWindow).catch(() => {}); searchWindow = null; }
+    if (reload) {
+      if (wakeTabId) chrome.tabs.remove(wakeTabId).catch(() => {});
+      setTimeout(() => chrome.runtime.reload(), 1000);
+    }
   }
 }
 

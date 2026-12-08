@@ -1,4 +1,5 @@
 """價格比對 - Windows 桌面程式主畫面。"""
+import json
 import os
 import queue
 import subprocess
@@ -17,6 +18,7 @@ import ext_bridge
 import local_server
 import scraper
 import shortcut
+import updater
 import shops
 import unitprice
 from version import VERSION
@@ -70,6 +72,7 @@ class App:
         root.minsize(760, 480)
         self._build()
         self._start_server()
+        root.after(1500, self._after_update)
         threading.Thread(target=self._worker, daemon=True).start()
         root.after(150, self._drain_ui)
         if sys.platform == "win32" and getattr(sys, "frozen", False) and not self.cfg.get("shortcut_asked") \
@@ -200,6 +203,8 @@ class App:
                 elif kind == "done":
                     self.pending = max(0, self.pending - 1)
                     self._set_status()
+                elif kind == "call":  # 背景執行緒要在畫面執行緒做的事
+                    val()
                 elif kind == "focus":
                     self._bring_to_front()
                 elif kind == "ext_job":
@@ -355,6 +360,84 @@ class App:
         if messagebox.askyesno(t("app_title"), t("ask_shortcut")):
             self.make_shortcut()
 
+    def _ext_version(self) -> str:
+        """安裝資料夾（桌面）裡擴充的版本號。擴充來拿工作時會帶回去，用來判斷要不要自動重新載入。"""
+        if not self.cfg.get("ext_seen"):
+            self.cfg["ext_seen"] = True  # 記住這台電腦有在用擴充（更新後才需要叫醒它重新載入）
+            config.save(self.cfg)
+        try:
+            with open(os.path.join(extension_dir(), "manifest.json"), encoding="utf-8") as f:
+                return str(json.load(f).get("version", ""))
+        except (OSError, ValueError):
+            return ""
+
+    def _after_update(self):
+        """剛更新完第一次打開：叫醒擴充一次，讓它載入桌面資料夾裡的新版檔案。"""
+        last = self.cfg.get("last_version")
+        if VERSION != "dev" and last != VERSION:
+            self.cfg["last_version"] = VERSION
+            config.save(self.cfg)
+            if last and self.cfg.get("ext_seen") and self.server:
+                self.log(t("update_done", v=VERSION))
+                self.bridge.wake()
+
+    # ---------- 檢查更新 ----------
+    def check_update(self, parent):
+        """打開網站的更新日誌，同時問 GitHub 最新版本；有新版就詢問要不要更新。"""
+        webbrowser.open(SITE + "#changelog")
+        self.log(t("update_checking"))
+        call = lambda fn: self.ui.put(("call", fn))
+
+        def work():
+            try:
+                info = updater.latest()
+            except Exception as e:
+                call(lambda: messagebox.showerror(t("check_update"), t("update_fail", e=e), parent=parent))
+                return
+            call(lambda: self._ask_update(parent, info))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _ask_update(self, parent, info):
+        if not updater.is_newer(info["version"], VERSION):
+            messagebox.showinfo(t("check_update"), t("update_latest", v=VERSION), parent=parent)
+            return
+        if not os.path.exists(os.path.join(app_dir(), "unins000.exe")):
+            # 不是用安裝程式裝的（例如直接跑原始碼）：只能到網站下載
+            messagebox.showinfo(t("check_update"), t("update_manual", v=info["version"]), parent=parent)
+            return
+        if not messagebox.askyesno(t("check_update"), t("update_ask", v=info["version"], cur=VERSION), parent=parent):
+            return
+        dlg = tk.Toplevel(self.root)
+        dlg.title(t("check_update"))
+        dlg.transient(self.root)
+        dlg.resizable(False, False)
+        msg = tk.StringVar(value=t("update_downloading", p=0))
+        ttk.Label(dlg, textvariable=msg, padding=(16, 12, 16, 4)).pack()
+        bar = ttk.Progressbar(dlg, length=320, maximum=100)
+        bar.pack(padx=16, pady=(0, 14))
+        call = lambda fn: self.ui.put(("call", fn))
+
+        def prog(done, total):
+            pct = int(done * 100 / total) if total else 0
+            call(lambda: (bar.configure(value=pct), msg.set(t("update_downloading", p=pct))))
+
+        def work():
+            try:
+                path = updater.download(info, prog)
+            except Exception as e:
+                call(lambda: (dlg.destroy(), messagebox.showerror(t("check_update"), t("update_fail", e=e))))
+                return
+            call(lambda: self._install_update(path))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _install_update(self, path):
+        self.log(t("update_installing"))
+        updater.run_installer(path)
+        # 關閉程式，安裝程式才能覆蓋檔案；裝好後會自動重新打開
+        if self.server:
+            self.server.shutdown()
+        self.root.after(300, self.root.destroy)
+
     # ---------- 解除安裝 ----------
     def uninstall(self, parent):
         unins = os.path.join(app_dir(), "unins000.exe")
@@ -377,7 +460,7 @@ class App:
             self.server = local_server.start(
                 int(self.cfg["port"]), lambda: self.cfg["token"], lambda j: self.ui.put(("ext_job", j)),
                 trusted_ids=config.TRUSTED_EXTENSIONS, on_focus=lambda: self.ui.put(("focus", None)),
-                bridge=self.bridge)
+                bridge=self.bridge, ext_version=self._ext_version)
             self.log(t("ext_port", port=self.cfg['port']))
         except OSError as e:
             self.log(t("ext_port_fail", port=self.cfg['port'], e=e))
@@ -512,6 +595,7 @@ class App:
         ttk.Button(tools, text=t("ext_guide"),
                    command=lambda: webbrowser.open(SITE + "#extension")).pack(side="left", padx=4)
         ttk.Button(tools, text=t("make_shortcut"), command=lambda: self.make_shortcut(w)).pack(side="left", padx=4)
+        ttk.Button(tools, text=t("check_update"), command=lambda: self.check_update(w)).pack(side="left", padx=4)
         # 紅色，讓刪除功能一眼就看得到
         tk.Button(tools, text=t("uninstall"), command=lambda: self.uninstall(w), bg="#dc2626", fg="white",
                   activebackground="#b91c1c", activeforeground="white", relief="flat", padx=10,
