@@ -5,14 +5,17 @@ import sys
 
 PS = r"""
 $desk = [Environment]::GetFolderPath('Desktop')
-$lnk = Join-Path $desk '價格比對.lnk'
-$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+$lnk = Join-Path $desk $env:PC_NAME
+# 先用英文檔名建立再改名：部分非中文 Windows 無法直接用中文檔名儲存捷徑
+$tmp = Join-Path $desk 'PriceCompare_tmp.lnk'
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut($tmp)
 $s.TargetPath = $env:PC_TARGET
 $s.Arguments = $env:PC_ARGS
 $s.WorkingDirectory = $env:PC_WORKDIR
 $s.IconLocation = $env:PC_ICON
 $s.Description = '價格比對'
 $s.Save()
+Move-Item -LiteralPath $tmp -Destination $lnk -Force
 Write-Output $lnk
 """
 
@@ -33,7 +36,8 @@ def create() -> str:
     if sys.platform != "win32":
         raise RuntimeError("只有 Windows 可以建立桌面捷徑")
     exe, args, workdir = target()
-    env = dict(os.environ, PC_TARGET=exe, PC_ARGS=args, PC_WORKDIR=workdir, PC_ICON=exe + ",0")
+    env = dict(os.environ, PC_TARGET=exe, PC_ARGS=args, PC_WORKDIR=workdir, PC_ICON=exe + ",0",
+               PC_NAME="價格比對.lnk")
     r = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
          "[Console]::OutputEncoding=[Text.Encoding]::UTF8;" + PS],
