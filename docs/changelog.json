@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.3.4",
+    "date": "2026-12-09",
+    "zh": [
+      "樂天、東森、friDay、博客來改用新的讀取方式，搜尋結果可以直接顯示比價，不用自己點連結",
+      "某個網站讀不到商品時，會存一份診斷檔（設定資料夾的 ext_debug），方便之後修正",
+      "搜尋、整理資料時，程式上方顯示「請稍候」、經過秒數和完成了幾個網站",
+      "擴充搜尋改成另開一個新視窗，在裡面搜尋，全部搜完自動關閉，不會在原本的 Chrome 多出很多分頁（設定可改回背景分頁）",
+      "樂天市場常擋機器人，改成預設不搜尋（要搜可在設定勾選）"
+    ],
+    "en": [
+      "Rakuten, ETMall, friDay and Books.com.tw are read in a new way, so their results show up directly instead of as links",
+      "When a site's products can't be read, a diagnostic file is saved (ext_debug in the settings folder) to help fix it",
+      "While searching and organizing results, the app shows \"Please wait\", the elapsed seconds and how many sites are done",
+      "The extension now searches in one new window that closes by itself when done, instead of opening many tabs in your Chrome (you can switch back to background tabs in Settings)",
+      "Rakuten often blocks automated visits, so it is now off by default (you can turn it on in Settings)"
+    ],
+    "vi": [
+      "Rakuten, ETMall, friDay và Books.com.tw được đọc theo cách mới, kết quả hiện trực tiếp thay vì chỉ có liên kết",
+      "Khi không đọc được sản phẩm của một trang, ứng dụng lưu một tệp chẩn đoán (ext_debug trong thư mục cài đặt) để sửa sau",
+      "Khi đang tìm và tổng hợp dữ liệu, ứng dụng hiện \"Vui lòng chờ\", số giây đã qua và số trang đã xong",
+      "Tiện ích giờ tìm trong một cửa sổ mới và tự đóng khi xong, không mở nhiều tab trong Chrome của bạn (có thể đổi lại tab nền trong Cài đặt)",
+      "Rakuten hay chặn truy cập tự động nên giờ mặc định tắt (có thể bật trong Cài đặt)"
+    ]
+  },
+  {
     "version": "1.3.3",
     "date": "2026-12-09",
     "zh": [

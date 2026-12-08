@@ -127,7 +127,7 @@ SHOPS = {
 # 設定裡的勾選清單：(網站, 分組, 預設勾選)
 ALL_SITES = [
     ("PChome 24h", "tw", True), ("Yahoo購物中心", "tw", True), ("momo購物網", "tw", True),
-    ("蝦皮購物", "tw", True), ("露天拍賣", "tw", True), ("樂天市場", "tw", True), ("博客來", "tw", True),
+    ("蝦皮購物", "tw", True), ("露天拍賣", "tw", True), ("樂天市場", "tw", False), ("博客來", "tw", True),
     ("friDay購物", "tw", True), ("東森購物", "tw", True),
     ("淘寶", "overseas", False),
 ]

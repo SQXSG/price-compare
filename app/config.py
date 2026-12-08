@@ -39,7 +39,7 @@ DEFAULTS = {
     "effort": "medium",
     "excel_path": "",
     "port": 52525,
-    "ext_tab_mode": "tab",      # 擴充搜尋 momo、蝦皮時：tab = 目前視窗的背景分頁；window = 另一個縮小的視窗
+    "ext_tab_mode": "window",   # 擴充搜尋其他網站時：window = 另開一個視窗，搜完自動關閉；tab = 目前視窗的背景分頁
     "token": "",                # 瀏覽器擴充配對碼（舊版擴充或其他瀏覽器用；新版擴充不需要）
     "country": "TW",            # 搜尋地區（影響搜尋結果）
     "max_searches": 8,
@@ -60,6 +60,14 @@ def load() -> dict:
         changed = True
     if not cfg.get("excel_path"):
         cfg["excel_path"] = default_excel_path()
+        changed = True
+    # 1.3.4：樂天市場常擋機器人，預設不搜；搜尋改成另開視窗（只調整一次，之後尊重使用者的設定）
+    if cfg.get("defaults_v") != 2:
+        cfg["defaults_v"] = 2
+        sites = cfg.get("sites")
+        if isinstance(sites, dict) and sites.get("樂天市場") and sum(map(bool, sites.values())) > 1:
+            sites["樂天市場"] = False
+        cfg["ext_tab_mode"] = "window"
         changed = True
     if changed:
         save(cfg)

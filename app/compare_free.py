@@ -39,6 +39,20 @@ def to_traditional(s: str) -> str:
         return s
 
 
+def save_debug(site, q, debug):
+    """擴充讀不到商品時，把頁面摘要存起來（之後可以用來修正讀取規則）。"""
+    try:
+        import json, re
+        from config import config_dir
+        d = config_dir() / "ext_debug"
+        d.mkdir(parents=True, exist_ok=True)
+        name = re.sub(r"[^\w-]+", "_", site)
+        (d / f"{name}.json").write_text(json.dumps({"site": site, "query": q, **debug}, ensure_ascii=False, indent=1),
+                                        encoding="utf-8")
+    except Exception:
+        pass
+
+
 def ext_searcher(bridge, site, tpl, domain):
     """把「請擴充搜尋」包成跟其他網站一樣的搜尋函式。"""
     domains = domain if isinstance(domain, tuple) else (domain,)
@@ -52,6 +66,8 @@ def ext_searcher(bridge, site, tpl, domain):
             raise NeedLogin()
         if r.get("status") != "ok":
             raise NoExtension()
+        if not r.get("items") and r.get("debug"):
+            save_debug(site, q, r["debug"])
         out = []
         rate = fx.rate(cur) if cur else None
         for it in (r.get("items") or [])[:20]:
@@ -105,8 +121,10 @@ def _search_site(name, fn, queries, prod, log, failed=None):
     return ranked[:PER_SITE]
 
 
-def compare(page: dict, log=print, bridge=None, sites=None) -> dict:
-    """sites：要搜尋的網站名稱（設定裡勾選的）；None = 全部。"""
+def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> dict:
+    """sites：要搜尋的網站名稱（設定裡勾選的）；None = 全部。
+    progress(phase, done, total)：給畫面顯示「請稍候」進度用。"""
+    progress = progress or (lambda *a: None)
     on = (lambda name: True) if sites is None else (lambda name: name in sites)
     prod = productmod.extract(page)
     if not prod["name"]:
@@ -134,6 +152,14 @@ def compare(page: dict, log=print, bridge=None, sites=None) -> dict:
                 for name, (fn, _domain) in shops.SHOPS.items() if on(name)}
         futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed)
                      for name, fn in ext_sites.items()})
+        done = [0]
+        progress("searching", 0, len(futs))
+
+        def _one_done(_f):
+            done[0] += 1
+            progress("searching", done[0], len(futs))
+        for f in futs.values():
+            f.add_done_callback(_one_done)
         offers = []
         for name, f in futs.items():
             found = f.result()
@@ -142,6 +168,7 @@ def compare(page: dict, log=print, bridge=None, sites=None) -> dict:
             if name in ext_sites and not found:
                 failed.add(name)  # 擴充沒找到相符的商品，保留連結讓使用者自己看
             offers.extend(found)
+    progress("organizing", len(futs), len(futs))
     for o in offers:
         o.pop("_score", None)
         o["_same"] = o.pop("_same", False)

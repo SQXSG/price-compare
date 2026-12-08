@@ -5,6 +5,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 import traceback
 import webbrowser
@@ -65,7 +66,7 @@ class App:
         self.ui: queue.Queue = queue.Queue()
         self.pending = 0
         self.server = None
-        self.bridge = ext_bridge.Bridge(lambda: int(self.cfg["port"]), lambda: self.cfg.get("ext_tab_mode", "tab"))
+        self.bridge = ext_bridge.Bridge(lambda: int(self.cfg["port"]), lambda: self.cfg.get("ext_tab_mode", "window"))
 
         root.title(f"{t('app_title')}  v{VERSION}")
         root.geometry("1000x640")
@@ -98,8 +99,21 @@ class App:
         self.status = tk.StringVar(value=t("idle"))
         ttk.Label(self.root, textvariable=self.status, padding=(8, 0)).pack(fill="x")
 
+        # 「請稍候」：搜尋、整理資料時顯示，讓使用者知道還在進行、做到哪裡
+        bg = "#fff7d6"
+        self.wait_box = tk.Frame(self.root, bg=bg, highlightbackground="#f0c36d", highlightthickness=1, padx=12, pady=8)
+        self.wait_title = tk.Label(self.wait_box, bg=bg, fg="#92400e", font=("", 13, "bold"), anchor="w")
+        self.wait_title.grid(row=0, column=0, sticky="w")
+        self.wait_bar = ttk.Progressbar(self.wait_box, mode="indeterminate", length=240)
+        self.wait_bar.grid(row=0, column=1, rowspan=2, padx=16, sticky="e")
+        self.wait_detail = tk.Label(self.wait_box, bg=bg, fg="#7c5a10", anchor="w")
+        self.wait_detail.grid(row=1, column=0, sticky="w")
+        self.wait_box.columnconfigure(0, weight=1)
+        self.wait_state = None  # {"start", "phase", "done", "total"}
+
         info = ttk.LabelFrame(self.root, text=t("orig_product"), padding=6)
         info.pack(fill="x", padx=8, pady=4)
+        self.info_frame = info
         self.prod_var = tk.StringVar(value=t("no_result"))
         ttk.Label(info, textvariable=self.prod_var, wraplength=960, justify="left").pack(fill="x")
 
@@ -146,6 +160,39 @@ class App:
         self.logbox.see("end")
         self.logbox.configure(state="disabled")
 
+    # ---------- 請稍候 ----------
+    def _wait_update(self, phase, done=0, total=0):
+        if self.wait_state is None:
+            self.wait_state = {"start": time.time()}
+            self.wait_box.pack(fill="x", padx=8, pady=(4, 0), before=self.info_frame)
+            self.wait_bar.start(12)
+            self.root.after(1000, self._wait_tick)
+        self.wait_state.update(phase=phase, done=done, total=total)
+        self._wait_render()
+
+    def _wait_render(self):
+        w = self.wait_state
+        if not w:
+            return
+        self.wait_title.configure(text=f"⏳ {t('wait_title')}　{t('wait_' + w['phase'])}…")
+        parts = [t("wait_elapsed", s=int(time.time() - w["start"]))]
+        if w["total"]:
+            parts.append(t("wait_sites", d=w["done"], n=w["total"]))
+        if w["phase"] == "searching":
+            parts.append(t("wait_tip"))
+        self.wait_detail.configure(text="　·　".join(parts))
+
+    def _wait_tick(self):
+        if self.wait_state:
+            self._wait_render()
+            self.root.after(1000, self._wait_tick)
+
+    def _wait_stop(self):
+        if self.wait_state:
+            self.wait_state = None
+            self.wait_bar.stop()
+            self.wait_box.pack_forget()
+
     def _set_status(self):
         self.status.set(t("busy", n=self.pending) if self.pending else t("idle"))
 
@@ -165,7 +212,9 @@ class App:
         while True:
             job = self.jobs.get()
             say = lambda m: self.ui.put(("log", m))
+            prog = lambda phase, d=0, n=0: self.ui.put(("progress", (phase, d, n)))
             try:
+                prog("reading")
                 url = job["url"]
                 if job.get("html"):
                     say(t("use_ext_page"))
@@ -179,10 +228,12 @@ class App:
                         say(t("fetch_fail_ai", err=page['fetch_error'][:80]))
                 if self.cfg.get("mode") == "ai":
                     say(t("ai_working"))
+                    prog("ai")
                     result = ai.compare(page, self.cfg, log=say)
                 else:
                     say(t("searching"))
-                    result = compare_free.compare(page, log=say, bridge=self.bridge, sites=self.enabled_sites())
+                    result = compare_free.compare(page, log=say, bridge=self.bridge, sites=self.enabled_sites(),
+                                                    progress=prog)
                 unitprice.annotate(result)  # 算單價（AI 模式的結果也一樣）
                 ok, msg = excel_log.append_result(self.cfg["excel_path"], result)
                 self.ui.put(("result", result))
@@ -203,9 +254,12 @@ class App:
                     self.log(val)
                 elif kind == "result":
                     self.show_result(val)
+                elif kind == "progress":
+                    self._wait_update(*val)
                 elif kind == "done":
                     self.pending = max(0, self.pending - 1)
                     self._set_status()
+                    self._wait_stop()
                 elif kind == "call":  # 背景執行緒要在畫面執行緒做的事
                     val()
                 elif kind == "focus":
@@ -498,7 +552,7 @@ class App:
             "country": tk.StringVar(value=self.cfg["country"]),
             "max_searches": tk.StringVar(value=str(self.cfg["max_searches"])),
             "port": tk.StringVar(value=str(self.cfg["port"])),
-            "ext_tab_mode": tk.StringVar(value=self.cfg.get("ext_tab_mode", "tab")),
+            "ext_tab_mode": tk.StringVar(value=self.cfg.get("ext_tab_mode", "window")),
         }
         # 設定分成三區：「一般」一直展開；「比價方式與搜尋網站」「Excel 與擴充連線」按標題才展開
         def section(title, opened):
@@ -614,8 +668,8 @@ class App:
         row(c, t("sites_label"), sf)
         note(c, t("sites_ext_hint"))
         tf = ttk.Frame(c)
-        ttk.Radiobutton(tf, text=t("ext_tab_tab"), value="tab", variable=vars_["ext_tab_mode"]).pack(anchor="w")
         ttk.Radiobutton(tf, text=t("ext_tab_window"), value="window", variable=vars_["ext_tab_mode"]).pack(anchor="w")
+        ttk.Radiobutton(tf, text=t("ext_tab_tab"), value="tab", variable=vars_["ext_tab_mode"]).pack(anchor="w")
         row(c, t("ext_tab_mode"), tf)
 
         # ---- Excel 與擴充連線 ----

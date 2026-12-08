@@ -57,6 +57,11 @@ async function startLoop(wakeTabId) {
         const p = runTask(task).finally(() => { running.delete(p); last = Date.now(); });
         running.add(p);
       } else {
+        // 搜尋都做完了：馬上關掉搜尋視窗（不用等待命結束）
+        if (searchWindow && !running.size && Date.now() - last > 2500) {
+          chrome.windows.remove(searchWindow).catch(() => {});
+          searchWindow = null;
+        }
         await sleep(400);
       }
     }
@@ -73,6 +78,7 @@ async function startLoop(wakeTabId) {
 function closeLater(tabId) { setTimeout(() => chrome.tabs.remove(tabId).catch(() => {}), 800); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+let windowOpening = null;
 async function openTab(url, mode) {
   if (mode === "window") {
     if (searchWindow) {
@@ -81,9 +87,27 @@ async function openTab(url, mode) {
         return t.id;
       } catch (e) { searchWindow = null; }
     }
-    const w = await chrome.windows.create({ url, state: "minimized", focused: false });
-    searchWindow = w.id;
-    return w.tabs[0].id;
+    // 同時有好幾個搜尋時，等第一個把視窗開好，大家共用同一個視窗
+    if (windowOpening) {
+      try {
+        await windowOpening;
+        if (searchWindow) {
+          const t = await chrome.tabs.create({ windowId: searchWindow, url, active: false });
+          return t.id;
+        }
+      } catch (e) { searchWindow = null; }
+    }
+    // 另開一個小視窗搜尋（不在使用者原本的視窗開一堆分頁），分頁搜完就關，最後一個關掉時視窗也會關閉。
+    // 不縮到最小：縮小的視窗瀏覽器會暫停載入，商品讀不完整
+    // 視窗第一個分頁是「正在搜尋」說明頁：搜尋分頁一個個關掉時視窗不會跟著關又重開，全部搜完才整個關閉
+    windowOpening = chrome.windows.create({ url: chrome.runtime.getURL("searching.html"), focused: false,
+                                            state: "normal", width: 560, height: 680, left: 40, top: 40 });
+    try {
+      const w = await windowOpening;
+      searchWindow = w.id;
+    } finally { windowOpening = null; }
+    const t = await chrome.tabs.create({ windowId: searchWindow, url, active: false });
+    return t.id;
   }
   const t = await chrome.tabs.create({ url, active: false });
   return t.id;
@@ -115,7 +139,7 @@ async function runTask(task) {
         await showTab(tabId);
         break;
       }
-      result = { id: task.id, status: r.items.length ? "ok" : "none", items: r.items };
+      result = { id: task.id, status: r.items.length ? "ok" : "none", items: r.items, debug: r.debug };
       if (r.items.length >= MAX_ITEMS) break;
       stable = r.items.length && r.items.length === prev ? stable + 1 : 0;
       if (stable >= 2) break; // 筆數不再增加
@@ -146,32 +170,17 @@ function readResults(max) {
     [/(taobao|tmall)\.com$/, /item\.htm\?.*\bid=\d+|[?&]id=\d+/],
   ];
   const rule = SITES.find(([h]) => h.test(host));
-  const link = rule ? rule[1] : /\/product|\/goods|\/item/i;
   const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   const struck = (el) => el.closest("del,s,strike") || getComputedStyle(el).textDecorationLine.includes("line-through");
   // 價格：$1,290 / NT$1,290 / ¥59.90 / 395元
   const PRICE = /(?:NT\$|\$|＄|¥|￥)\s*(\d[\d,]*(?:\s*\.\s*\d+)?)|(\d[\d,]*)\s*元/;
-  const hasPrice = (el) => PRICE.test(el.innerText || "");
-  const items = [], seen = new Set();
-  for (const a of document.querySelectorAll("a[href]")) {
-    if (items.length >= max) break;
-    let href;
-    try { href = new URL(a.href, location.href); } catch (e) { continue; }
-    if (!link.test(href.pathname + href.search)) continue;
-    const idm = (href.pathname + href.search).match(/(?:i_code|[?&]id|pid|productId|prodId)=(\d+)/);
-    const key = href.hostname + (idm ? idm[1] : href.pathname);
-    if (seen.has(key)) continue;
-    // 商品卡片：連結本身，或往外找到含價格的區塊（不要大到包住好幾個商品）
-    let card = a;
-    for (let i = 0; i < 5 && card && !hasPrice(card); i++) card = card.parentElement;
-    if (!card || (card.innerText || "").length > 600) continue;
-    const lines = (card.innerText || "").split("\n").map(clean).filter(Boolean);
-    let title = lines.map((l) => l.replace(/\s*(?:NT\$|\$|＄|¥|￥)\s*\d[\d,.]*.*$/, ""))
-                     .filter((l) => !/^[\d,.%折元]+$/.test(l) && l.length >= 6)
-                     .sort((x, y) => y.length - x.length)[0] || clean(a.title);
-    const img = a.querySelector("img[alt]") || card.querySelector("img[alt]");
-    if (img && clean(img.alt).length > title.length) title = clean(img.alt);
-    // 價格：沒有刪除線的第一個價格（蝦皮的價格區間取最低價）
+  const hasPrice = (el) => PRICE.test(el.innerText || "") || !!el.querySelector('[class*="price" i],[class*="money" i]');
+  const parts3 = host.split(".");
+  const base = parts3.slice(/\.(com|net|org)\.tw$/.test(host) ? -3 : -2).join(".");
+  const BAD = /search|login|logout|cart|member|account|javascript:|\/category|\/cate|\/brand|\/help|\/service|\/event|\/activity|\/promo|\/campaign|\/store\/?$|\/shop\/[^/]+\/?$/i;
+
+  function priceOf(card) {
+    // 沒有刪除線的第一個價格（蝦皮的價格區間取最低價）
     const parts = [];
     const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     let n;
@@ -179,13 +188,71 @@ function readResults(max) {
       if (n.parentElement && !struck(n.parentElement)) parts.push(n.nodeValue.trim());
     }
     const m = parts.join(" ").match(PRICE);
-    if (!title) continue;
-    seen.add(key);
-    const price = m ? (m[1] || m[2]).replace(/\s+/g, "") : null;
-    items.push({ title: title.slice(0, 300), price, url: href.href });
+    if (m) return (m[1] || m[2]).replace(/\s+/g, "");
+    // 有些網站的 $ 是用樣式畫的（不在文字裡）：找 class 名稱有 price / money 的數字
+    for (const el of card.querySelectorAll('[class*="price" i],[class*="money" i],[class*="amount" i]')) {
+      if (struck(el)) continue;
+      const v = clean(el.innerText).match(/\d[\d,]*(?:\.\d+)?/);
+      if (v && parseFloat(v[0].replace(/,/g, "")) > 0) return v[0];
+    }
+    return null;
+  }
+
+  function collect(test) {
+    const items = [], seen = new Set();
+    for (const a of document.querySelectorAll("a[href]")) {
+      if (items.length >= max) break;
+      let href;
+      try { href = new URL(a.href, location.href); } catch (e) { continue; }
+      if (!test(href)) continue;
+      const idm = (href.pathname + href.search).match(/(?:i_code|[?&]id|pid|productId|prodId)=(\d+)/);
+      const key = href.hostname + (idm ? idm[1] : href.pathname);
+      if (seen.has(key)) continue;
+      // 商品卡片：連結本身，或往外找到含價格的區塊（不要大到包住好幾個商品）
+      let card = a;
+      for (let i = 0; i < 6 && card && !hasPrice(card); i++) card = card.parentElement;
+      if (!card || (card.innerText || "").length > 600) continue;
+      const lines = (card.innerText || "").split("\n").map(clean).filter(Boolean);
+      let title = lines.map((l) => l.replace(/\s*(?:NT\$|\$|＄|¥|￥)\s*\d[\d,.]*.*$/, ""))
+                       .filter((l) => !/^[\d,.%折元\s]+$/.test(l) && l.length >= 6)
+                       .sort((x, y) => y.length - x.length)[0] || clean(a.title);
+      const img = a.querySelector("img[alt]") || card.querySelector("img[alt]");
+      if (img && clean(img.alt).length > title.length) title = clean(img.alt);
+      if (!title || title.length < 6) continue;
+      seen.add(key);
+      items.push({ title: title.slice(0, 300), price: priceOf(card), url: href.href });
+    }
+    return items;
+  }
+
+  // 1. 先用這個網站已知的商品連結格式
+  let items = rule ? collect((u) => rule[1].test(u.pathname + u.search)) : [];
+  // 2. 讀不到時：找同一個網站、旁邊有價格的連結（通用的商品卡片）
+  if (!items.length) {
+    const generic = collect((u) => u.hostname.endsWith(base) && u.pathname.length > 3 &&
+                                   !BAD.test(u.pathname + u.search) && u.href.split("#")[0] !== location.href.split("#")[0]);
+    if (generic.length >= 2) items = generic;
   }
   if (items.length < max) window.scrollBy(0, 1200); // 讓還沒顯示的商品載入
-  return { status: "ok", items };
+  let debug = null;
+  if (!items.length) {
+    // 診斷資料：讀不到時存起來，方便調整這個網站的讀取規則
+    const anchors = [...document.querySelectorAll("a[href]")].slice(0, 60)
+      .map((a) => [a.getAttribute("href").slice(0, 160), clean(a.innerText).slice(0, 50)]);
+    const prices = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode()) && prices.length < 15) {
+      if (PRICE.test(n.nodeValue)) {
+        const el = n.parentElement;
+        prices.push([clean(n.nodeValue).slice(0, 40), el.tagName, (el.className || "").toString().slice(0, 60),
+                     clean(el.parentElement?.parentElement?.innerText).slice(0, 120)]);
+      }
+    }
+    debug = { url: location.href, title: document.title, textLength: (document.body.innerText || "").length,
+              anchors, prices };
+  }
+  return { status: "ok", items, debug };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
