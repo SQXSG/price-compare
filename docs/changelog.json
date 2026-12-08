@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.2.2",
+    "date": "2026-12-08",
+    "zh": [
+      "比價結果可以排序：價格、比原價（↑ 由低到高、↓ 由高到低，再按一次切換），網站（同一個購物網排在一起）",
+      "表格上方有排序按鈕，也可以直接點表頭"
+    ],
+    "en": [
+      "Results can be sorted by price or difference (↑ low to high, ↓ high to low; click again to flip) and by site (same store grouped together)",
+      "Use the sort buttons above the table, or click a column header"
+    ],
+    "vi": [
+      "Có thể sắp xếp kết quả theo giá, chênh lệch (↑ thấp đến cao, ↓ cao đến thấp; nhấn lần nữa để đổi) và theo trang web (cùng cửa hàng xếp cạnh nhau)",
+      "Dùng nút sắp xếp phía trên bảng hoặc nhấn vào tiêu đề cột"
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-08",
     "zh": [

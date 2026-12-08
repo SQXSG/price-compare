@@ -93,6 +93,19 @@ class App:
         self.prod_var = tk.StringVar(value=t("no_result"))
         ttk.Label(info, textvariable=self.prod_var, wraplength=960, justify="left").pack(fill="x")
 
+        # 排序：價格、價差可切換由低到高 ↑ / 由高到低 ↓；網站把同一個購物網排在一起
+        self.sort_key, self.sort_asc = "price", True
+        self.offers, self.links, self.base = [], {}, None
+        bar = ttk.Frame(self.root, padding=(8, 2))
+        bar.pack(fill="x")
+        ttk.Label(bar, text=t("sort_by")).pack(side="left")
+        self.sort_btns = {}
+        for key in ("price", "diff", "site"):
+            b = ttk.Button(bar, command=lambda k=key: self.set_sort(k))
+            b.pack(side="left", padx=2)
+            self.sort_btns[key] = b
+        ttk.Label(bar, text=t("sort_hint"), foreground="#666").pack(side="left", padx=8)
+
         cols = ("site", "title", "price", "diff", "match", "stock", "note")
         heads = tuple(t(k) for k in ("col_site", "col_title", "col_price", "col_diff", "col_match", "col_stock", "col_note"))
         widths = (110, 330, 80, 80, 70, 50, 220)
@@ -100,7 +113,10 @@ class App:
         frame.pack(fill="both", expand=True, padx=8)
         self.tree = ttk.Treeview(frame, columns=cols, show="headings")
         for c, h, w in zip(cols, heads, widths):
-            self.tree.heading(c, text=h)
+            if c in ("price", "diff", "site"):
+                self.tree.heading(c, text=h, command=lambda k=c: self.set_sort(k))
+            else:
+                self.tree.heading(c, text=h)
             self.tree.column(c, width=w, anchor="w")
         sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
@@ -108,6 +124,7 @@ class App:
         sb.pack(side="right", fill="y")
         self.tree.bind("<Double-1>", self._open_row)
         self.row_urls = {}
+        self._sort_labels()
 
         ttk.Label(self.root, text=t("dbl_click"), padding=(8, 2)).pack(fill="x")
         self.logbox = tk.Text(self.root, height=8, state="disabled", wrap="word")
@@ -199,22 +216,82 @@ class App:
             + t("price_line", site=p.get('site', ''), price=fmt(base), cur=p.get('currency', ''), specs=spec_txt) + "\n"
             + t("summary_line", s=r.get('summary', ''))
         )
+        self.base = base
+        self.offers = list(r.get("offers", []))
+        self.links = r.get("search_links") or {}
+        self.render_rows()
+
+    def _diff(self, o):
+        price, base = o.get("price"), self.base
+        return price - base if isinstance(price, (int, float)) and isinstance(base, (int, float)) else None
+
+    def set_sort(self, key):
+        """按同一個排序鈕切換方向；換一種排序時從「由低到高」開始。"""
+        if key == self.sort_key:
+            self.sort_asc = not self.sort_asc
+        else:
+            self.sort_key, self.sort_asc = key, True
+        self._sort_labels()
+        self.render_rows()
+
+    def _sort_labels(self):
+        names = {"price": t("col_price"), "diff": t("col_diff"), "site": t("col_site")}
+        arrow = "↑" if self.sort_asc else "↓"
+        for k, b in self.sort_btns.items():
+            if k == self.sort_key:
+                b.configure(text=f"{names[k]} {arrow if k != 'site' else ('A→Z' if self.sort_asc else 'Z→A')}")
+            else:
+                b.configure(text=names[k])
+        for k in ("price", "diff", "site"):
+            col = {"price": "col_price", "diff": "col_diff", "site": "col_site"}[k]
+            mark = ""
+            if k == self.sort_key:
+                mark = (" ↑" if self.sort_asc else " ↓") if k != "site" else " ≡"
+            self.tree.heading(k, text=t(col) + mark)
+
+    def _site_order(self):
+        names = {o.get("site", "") for o in self.offers} | set(self.links)
+        return sorted(names, reverse=not self.sort_asc)
+
+    def sorted_offers(self):
+        offers = self.offers
+        price = lambda o: o.get("price") if isinstance(o.get("price"), (int, float)) else None
+        if self.sort_key == "site":
+            # 同一個購物網排在一起，網站裡面再由便宜到貴
+            order = self._site_order()
+            rank = {sname: i for i, sname in enumerate(order)}
+            return sorted(offers, key=lambda o: (rank[o.get("site", "")], price(o) is None, price(o) or 0))
+        val = price if self.sort_key == "price" else self._diff
+        have = [o for o in offers if val(o) is not None]
+        none = [o for o in offers if val(o) is None]  # 沒有價格的永遠排最後
+        return sorted(have, key=val, reverse=not self.sort_asc) + none
+
+    def render_rows(self):
+        fmt = lambda v: "" if v is None else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
         self.tree.delete(*self.tree.get_children())
         self.row_urls.clear()
-        offers = sorted(r.get("offers", []), key=lambda o: (o.get("price") is None, o.get("price") or 0))
-        for o in offers:
+        rows = self.sorted_offers()
+        if self.sort_key == "site":
+            # 依網站排序時，「在瀏覽器搜尋」那一列也放進同一個網站的群組
+            rows = [x for sname in self._site_order()
+                    for x in [o for o in rows if o.get("site", "") == sname]
+                    + ([("link", sname)] if sname in self.links else [])]
+        else:
+            rows = rows + [("link", sname) for sname in self.links]
+        for o in rows:
+            if isinstance(o, tuple):
+                iid = self.tree.insert("", "end", values=(
+                    o[1], t("search_in_browser"), "", "", "", "", ""), tags=("link",))
+                self.row_urls[iid] = self.links[o[1]]
+                continue
             price = o.get("price")
-            diff = price - base if isinstance(price, (int, float)) and isinstance(base, (int, float)) else None
+            diff = self._diff(o)
             diff_txt = "" if diff is None else ("+" if diff > 0 else "") + fmt(diff)
             stock = {True: t("yes"), False: t("no")}.get(o.get("in_stock"), "")
             iid = self.tree.insert("", "end", values=(
                 o.get("site", ""), o.get("title", ""), fmt(price), diff_txt,
                 o.get("match", ""), stock, o.get("note", "")))
             self.row_urls[iid] = o.get("url", "")
-        for site, link in (r.get("search_links") or {}).items():
-            iid = self.tree.insert("", "end", values=(
-                site, t("search_in_browser"), "", "", "", "", ""), tags=("link",))
-            self.row_urls[iid] = link
         self.tree.tag_configure("link", foreground="#0563C1")
 
     def _open_row(self, _e):
