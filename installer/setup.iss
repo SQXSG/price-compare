@@ -19,6 +19,7 @@ OutputBaseFilename=PriceCompare-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\app\icon.ico
 ShowLanguageDialog=yes
 UninstallDisplayName={cm:AppTitle}
 UninstallDisplayIcon={app}\PriceCompare.exe

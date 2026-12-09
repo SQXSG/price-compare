@@ -71,6 +71,7 @@ class App:
         self.bridge = ext_bridge.Bridge(lambda: int(self.cfg["port"]), lambda: self.cfg.get("ext_tab_mode", "window"))
 
         root.title(f"{t('app_title')}  v{VERSION}")
+        self._set_icon()
         root.geometry("1000x640")
         root.minsize(760, 480)
         self._build()
@@ -420,6 +421,20 @@ class App:
         return {name for name, _g, default in shops.ALL_SITES if saved.get(name, default)}
 
     # ---------- 桌面捷徑 ----------
+    def _set_icon(self):
+        """視窗與工作列圖示（打包後從 exe 內的暫存資料夾讀）。"""
+        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        try:
+            ico = os.path.join(base, "icon.ico")
+            if sys.platform == "win32" and os.path.exists(ico):
+                self.root.iconbitmap(default=ico)
+            png = os.path.join(base, "icon.png")
+            if os.path.exists(png):
+                self._icon_img = tk.PhotoImage(file=png)
+                self.root.iconphoto(True, self._icon_img)
+        except Exception:
+            pass
+
     def make_shortcut(self, parent=None):
         try:
             path = shortcut.create()

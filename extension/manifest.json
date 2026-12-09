@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "description": "__MSG_extDesc__",
   "permissions": [
     "activeTab",
@@ -26,7 +26,12 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "__MSG_actionTitle__"
+    "default_title": "__MSG_actionTitle__",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
   },
   "options_page": "options.html",
   "default_locale": "zh_TW",
@@ -44,5 +49,11 @@
       "run_at": "document_end"
     }
   ],
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA9adngHFug/vFvkUgEHXcKAbL52nKQAvCJhpRCegZsldvKJlym5UL543P7XHTfqgdoJfULD+XFA8JGet0T+VcVfgVauYNBq4FNcIco622vhyhv4fwHwR+La2WI6dKpW2JqqIkSjgLG1RQi5+WEf9NflhXu3Os1Lfy/yQSElb3997g/EotZIPgoS4ITKhg4IyquDMAK49YHN78ovBn85ol+IG03rBZtlUIZ5hnJlZYk09xO/L3nm6OUzfnWFVNvx1mOzIa8pt5sGUlezQei1iRaGy3X7uozs1m43Ek+iE9SVFUYOBEgoiU/AwHWaIGWFfnr1FFCfII+yq1vIpB6RAUUwIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA9adngHFug/vFvkUgEHXcKAbL52nKQAvCJhpRCegZsldvKJlym5UL543P7XHTfqgdoJfULD+XFA8JGet0T+VcVfgVauYNBq4FNcIco622vhyhv4fwHwR+La2WI6dKpW2JqqIkSjgLG1RQi5+WEf9NflhXu3Os1Lfy/yQSElb3997g/EotZIPgoS4ITKhg4IyquDMAK49YHN78ovBn85ol+IG03rBZtlUIZ5hnJlZYk09xO/L3nm6OUzfnWFVNvx1mOzIa8pt5sGUlezQei1iRaGy3X7uozs1m43Ek+iE9SVFUYOBEgoiU/AwHWaIGWFfnr1FFCfII+yq1vIpB6RAUUwIDAQAB",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
 }

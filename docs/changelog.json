@@ -11,7 +11,8 @@
       "讀卡機自成一類，不會再跟 SD 卡、記憶卡、手機混在一起；賣場名稱（例如【MR3C】）不會被當成型號",
       "先用核心詞搜尋（例如「usb 讀卡機」「隨身碟」），再用詳細的關鍵字找同一款：名稱太詳細時博客來、friDay 這類網站常常搜不到東西",
       "網站有搜到商品但沒有相符的，照樣列出最接近的 2 筆，標示「其他搜尋結果」，備註寫出哪裡不同",
-      "網站明確說「查無商品」時，藍字列會寫「這個網站沒有搜到商品」，跟「讀不到搜尋結果」分開"
+      "網站明確說「查無商品」時，藍字列會寫「這個網站沒有搜到商品」，跟「讀不到搜尋結果」分開",
+      "新的程式圖示：網站分頁、桌面捷徑、程式視窗、安裝程式和擴充都換成橘色「VS」價格標籤圖示（擴充更新到 1.5.6）"
     ],
     "en": [
       "Settings → Excel and extension connection now has \"Clear Excel records\" to delete all comparison records at once (asks first, and reminds you to close Excel if it's open)",
@@ -22,7 +23,8 @@
       "Card readers are their own type and no longer mixed with SD cards, memory cards or phones; shop names such as [MR3C] are no longer taken as model numbers",
       "Searches start with a core keyword (e.g. \"usb 讀卡機\", \"隨身碟\") before the detailed ones, since overly detailed names often return nothing on sites such as Books.com.tw and friDay",
       "When a site returns products but none match, the closest 2 are still listed as \"Other result\" with the differences in the note",
-      "When a site says it found nothing, the blue row says so, separately from \"couldn't read the results\""
+      "When a site says it found nothing, the blue row says so, separately from \"couldn't read the results\"",
+      "New app icon: the website tab, desktop shortcut, app window, installer and extension now use the orange \"VS\" price-tag icon (extension updated to 1.5.6)"
     ],
     "vi": [
       "Cài đặt → Excel và kết nối tiện ích có thêm \"Xóa dữ liệu Excel\" để xóa toàn bộ dữ liệu so sánh (hỏi trước; nhắc đóng Excel nếu đang mở)",
@@ -33,26 +35,30 @@
       "Đầu đọc thẻ là một loại riêng, không còn lẫn với thẻ SD, thẻ nhớ hay điện thoại; tên cửa hàng như [MR3C] không bị coi là mã mẫu",
       "Tìm bằng từ khóa cốt lõi trước (vd. \"usb 讀卡機\", \"隨身碟\") rồi mới đến từ khóa chi tiết, vì tên quá chi tiết thường không ra kết quả trên Books.com.tw, friDay",
       "Khi trang có kết quả nhưng không có sản phẩm khớp, vẫn liệt kê 2 kết quả gần nhất là \"Kết quả khác\" với ghi chú phần khác",
-      "Khi trang báo không tìm thấy gì, dòng màu xanh sẽ ghi rõ, tách riêng với \"không đọc được kết quả\""
+      "Khi trang báo không tìm thấy gì, dòng màu xanh sẽ ghi rõ, tách riêng với \"không đọc được kết quả\"",
+      "Biểu tượng mới: tab trang web, lối tắt trên màn hình, cửa sổ chương trình, trình cài đặt và tiện ích đều dùng biểu tượng nhãn giá \"VS\" màu cam (tiện ích lên 1.5.6)"
     ],
     "short": {
       "zh": [
         "搜尋優化：核心詞優先、關鍵字分開搜",
         "備註寫出哪些地方相同",
         "新增清除 Excel 紀錄",
-        "檢查更新改成另開視窗"
+        "檢查更新改成另開視窗",
+        "新圖示"
       ],
       "en": [
         "Search improvements",
         "Notes show what matches",
         "Clear Excel records",
-        "Update check opens a separate window"
+        "Update check opens a separate window",
+        "New icon"
       ],
       "vi": [
         "Tối ưu tìm kiếm",
         "Ghi chú phần giống nhau",
         "Xóa dữ liệu Excel",
-        "Kiểm tra cập nhật mở cửa sổ riêng"
+        "Kiểm tra cập nhật mở cửa sổ riêng",
+        "Biểu tượng mới"
       ]
     }
   },

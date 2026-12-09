@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#ea580c"/><g id="c" transform="translate(4.6 -10.2)">
+  <!-- back tag: D-style pointed tag, pointing LEFT (mirrored), tilted -->
+  <g transform="rotate(-12 128 128)">
+    <path d="M128 64 h-62 l-36 42 36 42 h62 z" fill="#fed7aa"/>
+    <circle cx="52" cy="106" r="8" fill="#ea580c"/>
+  </g>
+  <!-- front tag: D-style pointed tag, pointing RIGHT -->
+  <g transform="rotate(12 128 128)">
+    <path d="M128 108 h62 l36 42 -36 42 h-62 z" fill="#fff"/>
+    <circle cx="204" cy="150" r="8" fill="#ea580c"/>
+  </g>
+  <!-- VS badge -->
+  <circle cx="128" cy="128" r="46" fill="#ea580c" stroke="#fff" stroke-width="8"/>
+  <text x="128" y="147" font-family="Arial Black, Arial" font-weight="900" font-size="50" text-anchor="middle" fill="#fff" letter-spacing="-2">VS</text>
+</g></svg>
