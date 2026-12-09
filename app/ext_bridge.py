@@ -50,7 +50,7 @@ class Bridge:
             if not w:
                 return None
             w["picked"] = time.time()
-            return {"id": tid, "site": w["site"], "url": w["url"], "mode": self._mode()}
+            return {"id": tid, "site": w["site"], "url": w["url"], "mode": self._mode(), **w["extra"]}
 
     def deliver(self, tid, result: dict) -> bool:
         with self._lock:
@@ -73,12 +73,23 @@ class Bridge:
             self._wake_at = time.time()
         self._open(f"http://127.0.0.1:{self._port()}/wake")
 
-    def search(self, site: str, url: str) -> dict:
-        """回傳 {"status": "ok", "items": [...]} / {"status": "login"} / {"status": "none"}（沒有擴充或逾時）"""
+    def open_window(self, url: str):
+        """請擴充另開一個視窗顯示網頁（不動使用者原本的視窗），回傳視窗編號；沒有擴充時回傳 None。"""
+        r = self.search("", url, type="open")
+        return r.get("window") if r.get("status") == "ok" else None
+
+    def close_window(self, window_id) -> None:
+        """關掉 open_window 開的視窗。"""
+        if window_id is not None:
+            self.search("", "", type="close", window=window_id)
+
+    def search(self, site: str, url: str, **extra) -> dict:
+        """回傳 {"status": "ok", "items": [...]} / {"status": "login"} / {"status": "none"}（沒有擴充或逾時）
+        extra 會一起交給擴充（例如 type="open" 開視窗、type="close" 關視窗）。"""
         if time.time() < self.disabled_until:
             return {"status": "none"}
         tid = next(self._ids)
-        w = {"event": threading.Event(), "result": None, "picked": 0.0, "site": site, "url": url}
+        w = {"event": threading.Event(), "result": None, "picked": 0.0, "site": site, "url": url, "extra": extra}
         with self._lock:
             self._waiting[tid] = w
             self._queue.append(tid)

@@ -26,7 +26,7 @@ async function startLoop(wakeTabId) {
   let reload = false;
   const running = new Set();
   try {
-    while (Date.now() - last < IDLE_STOP || running.size) {
+    while (Date.now() - last < IDLE_STOP || running.size || infoWindows.size) {
       chrome.runtime.getPlatformInfo(() => {}); // 讓背景程式保持清醒
       if (running.size >= MAX_TABS) {
         // 同時最多開 3 個搜尋分頁；滿了就只跟程式說「還在忙」，不拿新工作
@@ -52,7 +52,11 @@ async function startLoop(wakeTabId) {
       } catch (e) {
         break; // 程式關了
       }
-      if (task) {
+      if (task && (task.type === "open" || task.type === "close")) {
+        // 程式要顯示網頁（例如檢查更新的更新日誌）：另開一個視窗，不動使用者原本的視窗；看完由程式叫我們關掉
+        last = Date.now();
+        await windowTask(task);
+      } else if (task) {
         last = Date.now();
         const p = runTask(task).finally(() => { running.delete(p); last = Date.now(); });
         running.add(p);
@@ -77,6 +81,25 @@ async function startLoop(wakeTabId) {
 
 function closeLater(tabId) { setTimeout(() => chrome.tabs.remove(tabId).catch(() => {}), 800); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const infoWindows = new Set(); // 程式要求開的說明視窗：開著時繼續待命，才收得到「關掉」
+chrome.windows.onRemoved.addListener((id) => infoWindows.delete(id));
+
+async function windowTask(task) {
+  let result = { id: task.id, status: "none", items: [] };
+  try {
+    if (task.type === "open") {
+      const w = await chrome.windows.create({ url: task.url, focused: true, type: "normal", width: 980, height: 820 });
+      infoWindows.add(w.id);
+      result = { id: task.id, status: "ok", items: [], window: w.id };
+    } else {
+      infoWindows.delete(task.window);
+      await chrome.windows.remove(task.window).catch(() => {});
+      result = { id: task.id, status: "ok", items: [] };
+    }
+  } catch (e) { console.warn(e); }
+  try { await api("/result", result); } catch (e) { /* 程式已關閉 */ }
+}
 
 let windowOpening = null;
 async function openTab(url, mode) {
