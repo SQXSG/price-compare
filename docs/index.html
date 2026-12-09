@@ -44,15 +44,21 @@
   .tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
   .topbar .wrap { max-width: 1120px; }
   nav .links { margin-left: 14px; }
-  .theme { display: inline-flex; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; overflow: hidden; }
-  .theme button { background: transparent; color: #fff; border: 0; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; line-height: 1.4; }
+  .theme { display: inline-flex; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; }
+  .theme button { position: relative; background: transparent; color: #fff; border: 0; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; line-height: 1.4; transition: transform .18s ease, background .18s ease; }
+  .theme button:first-child { border-radius: 5px 0 0 5px; } .theme button:last-child { border-radius: 0 5px 5px 0; }
   .theme button + button { border-left: 1px solid rgba(255,255,255,.6); }
   .theme button.on { background: #fff; color: var(--c); font-weight: 700; }
   html[data-theme="dark"] .theme button.on { background: #e5e7eb; color: #1e2b45; }
   .theme button:hover:not(.on), .theme button:focus-visible:not(.on) { background: rgba(255,255,255,.15); }
   .langs { position: relative; }
-  .lang-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; line-height: 1.4; transition: background .18s ease; }
+  .lang-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; line-height: 1.4; transition: transform .18s ease, background .18s ease; }
   .lang-btn:hover, .lang-btn:focus-visible, .lang-btn[aria-expanded="true"] { background: rgba(255,255,255,.15); }
+  /* 和左上角「價格比對」一樣：滑過放大、按下縮一下 */
+  .theme button:hover, .theme button:focus-visible, .lang-btn:hover, .lang-btn:focus-visible { transform: scale(1.06); z-index: 1; }
+  .theme button:active, .lang-btn:active { transform: scale(.97); }
+  .lang-menu button { transition: transform .18s ease, background .18s ease; }
+  .lang-menu button:hover, .lang-menu button:focus-visible { transform: scale(1.04); }
   .lang-btn .arrow { display: inline-block; font-size: 11px; transition: transform .18s ease; }
   .lang-btn[aria-expanded="true"] .arrow { transform: rotate(180deg); }
   .lang-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 150px; margin: 0; padding: 4px; list-style: none; background: var(--menu); color: var(--menutx); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 60; }
@@ -73,7 +79,7 @@
   nav .links a:hover, nav .links a:focus-visible { transform: scale(1.12); opacity: 1; }
   .card:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
   .btn:active { transform: scale(.97); }
-  @media (prefers-reduced-motion: reduce) { .btn, nav .links a, .card, .lang-btn .arrow { transition: none; } .btn:hover, nav .links a:hover, .card:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .btn, nav .links a, .card, .lang-btn, .lang-btn .arrow, .theme button, .lang-menu button { transition: none; } .theme button:hover, .lang-btn:hover, .lang-menu button:hover { transform: none; } .btn:hover, nav .links a:hover, .card:hover { transform: none; } }
   .btn.ghost, .btn.ghost:link, .btn.ghost:visited { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
   .danger-btn { display: inline-block; background: #dc2626; color: #fff; padding: 1px 8px; border-radius: 4px; }
   #remove h2 { color: #dc2626; }
