@@ -34,7 +34,27 @@
       "Tìm bằng từ khóa cốt lõi trước (vd. \"usb 讀卡機\", \"隨身碟\") rồi mới đến từ khóa chi tiết, vì tên quá chi tiết thường không ra kết quả trên Books.com.tw, friDay",
       "Khi trang có kết quả nhưng không có sản phẩm khớp, vẫn liệt kê 2 kết quả gần nhất là \"Kết quả khác\" với ghi chú phần khác",
       "Khi trang báo không tìm thấy gì, dòng màu xanh sẽ ghi rõ, tách riêng với \"không đọc được kết quả\""
-    ]
+    ],
+    "short": {
+      "zh": [
+        "搜尋優化：核心詞優先、關鍵字分開搜",
+        "備註寫出哪些地方相同",
+        "新增清除 Excel 紀錄",
+        "檢查更新改成另開視窗"
+      ],
+      "en": [
+        "Search improvements",
+        "Notes show what matches",
+        "Clear Excel records",
+        "Update check opens a separate window"
+      ],
+      "vi": [
+        "Tối ưu tìm kiếm",
+        "Ghi chú phần giống nhau",
+        "Xóa dữ liệu Excel",
+        "Kiểm tra cập nhật mở cửa sổ riêng"
+      ]
+    }
   },
   {
     "version": "1.3.5",
@@ -65,7 +85,24 @@
       "Sản phẩm cùng hãng nhưng khác dung lượng (vd. tìm 64GB thấy 128GB) được xếp nhóm \"Cùng hãng, khác dung lượng\" màu xám ở dưới; USB và thẻ nhớ hiện giá mỗi GB",
       "So khớp giờ xét chất liệu (cotton, polyester…), kiểu dáng (trơn, sọc, tay dài/ngắn…) và nam/nữ, ghi chú khi khác, và cảnh báo có thể là combo nhiều cái",
       "Nhận diện hãng tốt hơn: khẩu hiệu cửa hàng như [Có sẵn] không bị coi là hãng, USB3.2 hay Gen1 không bị coi là mã mẫu"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "東森改由程式直接搜尋",
+        "搜尋優化：品牌優先、分類不同容量",
+        "沒有結果時顯示原因"
+      ],
+      "en": [
+        "ETMall searched directly",
+        "Search improvements: brand first, size groups",
+        "Shows why a site has no results"
+      ],
+      "vi": [
+        "ETMall tìm trực tiếp",
+        "Tối ưu tìm kiếm: ưu tiên hãng, nhóm dung lượng",
+        "Hiện lý do khi không có kết quả"
+      ]
+    }
   },
   {
     "version": "1.3.4",
@@ -90,7 +127,27 @@
       "Khi đang tìm và tổng hợp dữ liệu, ứng dụng hiện \"Vui lòng chờ\", số giây đã qua và số trang đã xong",
       "Tiện ích giờ tìm trong một cửa sổ mới và tự đóng khi xong, không mở nhiều tab trong Chrome của bạn (có thể đổi lại tab nền trong Cài đặt)",
       "Rakuten hay chặn truy cập tự động nên giờ mặc định tắt (có thể bật trong Cài đặt)"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "樂天、東森等網站直接顯示比價",
+        "新增「請稍候」進度",
+        "搜尋改在新視窗、搜完自動關閉",
+        "樂天預設關閉"
+      ],
+      "en": [
+        "More sites show prices directly",
+        "\"Please wait\" progress",
+        "Searches in a new window that closes itself",
+        "Rakuten off by default"
+      ],
+      "vi": [
+        "Thêm trang hiện giá trực tiếp",
+        "Hiện tiến độ \"Vui lòng chờ\"",
+        "Tìm trong cửa sổ mới, tự đóng",
+        "Rakuten mặc định tắt"
+      ]
+    }
   },
   {
     "version": "1.3.3",
@@ -109,7 +166,18 @@
       "Cài đặt chia thành ba phần: Chung (ngôn ngữ và công cụ, luôn mở), Chế độ so sánh và trang web, Excel và kết nối tiện ích; nhấn vào tiêu đề để mở hai phần sau",
       "Cài đặt AI như API key chỉ hiện khi chọn chế độ AI",
       "Nút \"Kiểm tra cập nhật\" giờ có màu xanh"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "設定畫面分類整理"
+      ],
+      "en": [
+        "Settings reorganized"
+      ],
+      "vi": [
+        "Sắp xếp lại cài đặt"
+      ]
+    }
   },
   {
     "version": "1.3.2",
@@ -131,7 +199,18 @@
       "Nhấn \"Có\" để tự tải (có kiểm tra tính toàn vẹn), cài và mở lại; thư mục ứng dụng và thư mục tiện ích trên màn hình được thay mới, file Excel và cài đặt được giữ nguyên",
       "Sau khi cập nhật, tiện ích trình duyệt tự tải lại bản mới, không cần nhấn tải lại trong chrome://extensions (tiện ích 1.5.1)",
       "Sửa lỗi: sau khi nhấn \"Có\", ứng dụng cũ không đóng hẳn nên trình cài đặt bỏ cuộc và không cập nhật được"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "新增檢查更新、一鍵更新"
+      ],
+      "en": [
+        "Check for updates and one-click update"
+      ],
+      "vi": [
+        "Kiểm tra và cập nhật một chạm"
+      ]
+    }
   },
   {
     "version": "1.3.1",
@@ -153,7 +232,21 @@
       "Cài đặt có danh sách \"Trang web tìm kiếm\": trang Đài Loan bật sẵn, trang nước ngoài (Taobao) tắt",
       "Taobao: tiêu đề giản thể được chuyển sang phồn thể trước khi so khớp, giá quy đổi sang TWD theo tỷ giá hôm nay và ghi \"nước ngoài, chưa gồm phí ship và thuế\"; kết luận rẻ nhất chỉ chọn trong các trang Đài Loan",
       "Tiện ích mở tối đa 3 tab tìm kiếm cùng lúc; tiện ích cập nhật lên 1.5.0 (tải lại trong chrome://extensions và cho phép các trang mới)"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "新增露天、樂天、博客來、friDay、東森、淘寶",
+        "可勾選搜尋網站"
+      ],
+      "en": [
+        "Added Ruten, Rakuten, Books.com.tw, friDay, ETMall, Taobao",
+        "Choose sites to search"
+      ],
+      "vi": [
+        "Thêm Ruten, Rakuten, Books.com.tw, friDay, ETMall, Taobao",
+        "Chọn trang để tìm"
+      ]
+    }
   },
   {
     "version": "1.2.4",
@@ -178,7 +271,21 @@
       "Excel: thêm cột tổng số lượng, đơn giá, đơn vị và đơn giá so với gốc (tự thêm vào file cũ)",
       "So khớp phân biệt các dòng sản phẩm khác nhau cùng hãng (vd. khăn giấy \"dày\" và \"mềm\")",
       "Sửa lỗi không đọc được thông số viết kiểu \"90 tờ x10 gói\""
-    ]
+    ],
+    "short": {
+      "zh": [
+        "新增單價比較",
+        "比對優化"
+      ],
+      "en": [
+        "Unit price comparison",
+        "Matching improvements"
+      ],
+      "vi": [
+        "So sánh đơn giá",
+        "Tối ưu so khớp"
+      ]
+    }
   },
   {
     "version": "1.2.3",
@@ -203,7 +310,18 @@
       "Cài đặt mới \"Khi tiện ích tìm trên momo / Shopee\": tab nền trong cửa sổ hiện tại (mặc định) hoặc cửa sổ thu nhỏ riêng",
       "Nếu Shopee yêu cầu đăng nhập hoặc xác minh, tab sẽ hiện lên để bạn xử lý",
       "Tiện ích cập nhật lên 1.4.0; hãy nhấn tải lại trong chrome://extensions"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "momo、蝦皮自動搜尋"
+      ],
+      "en": [
+        "Automatic momo / Shopee search"
+      ],
+      "vi": [
+        "Tự động tìm momo / Shopee"
+      ]
+    }
   },
   {
     "version": "1.2.2",
@@ -219,7 +337,18 @@
     "vi": [
       "Có thể sắp xếp kết quả theo giá, chênh lệch (↑ thấp đến cao, ↓ cao đến thấp; nhấn lần nữa để đổi) và theo trang web (cùng cửa hàng xếp cạnh nhau)",
       "Dùng nút sắp xếp phía trên bảng hoặc nhấn vào tiêu đề cột"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "結果可以排序"
+      ],
+      "en": [
+        "Sortable results"
+      ],
+      "vi": [
+        "Sắp xếp kết quả"
+      ]
+    }
   },
   {
     "version": "1.2.1",
@@ -238,7 +367,18 @@
       "So khớp giờ phân biệt loại sản phẩm (sạc dự phòng, cáp, củ sạc, chuột, lót chuột, ốp lưng…), nên sản phẩm khác loại cùng hãng, cùng công suất (vd. 100W) không còn bị nhầm",
       "Từ khóa tìm kiếm giữ lại loại sản phẩm, ít ra sản phẩm khác cùng hãng hơn",
       "Tiêu đề có kèm quà như \"sạc dự phòng kèm cáp\" không còn bị coi là phụ kiện"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "搜尋優化：分辨商品種類"
+      ],
+      "en": [
+        "Search improvements: product types"
+      ],
+      "vi": [
+        "Tối ưu tìm kiếm: phân loại sản phẩm"
+      ]
+    }
   },
   {
     "version": "1.1.5",
@@ -257,7 +397,18 @@
       "Thư mục \"Tien ich So sanh gia\" giờ được đặt trên màn hình, dễ tìm khi tải vào Chrome",
       "Nút \"Gỡ cài đặt\" giờ có màu đỏ, các bước gỡ trên trang web cũng vậy",
       "Cập nhật hướng dẫn cài tiện ích"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "擴充資料夾放到桌面"
+      ],
+      "en": [
+        "Extension folder on the desktop"
+      ],
+      "vi": [
+        "Thư mục tiện ích trên màn hình"
+      ]
+    }
   },
   {
     "version": "1.1.4",
@@ -276,7 +427,18 @@
       "Cài đặt: thêm nút \"Gỡ cài đặt\" (giữ lại file Excel)",
       "Trang web: thêm hướng dẫn gỡ tiện ích và gỡ cài đặt",
       "Nút trên trang web phóng to khi rê chuột để dễ nhấn hơn"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "新增解除安裝"
+      ],
+      "en": [
+        "Uninstall button"
+      ],
+      "vi": [
+        "Nút gỡ cài đặt"
+      ]
+    }
   },
   {
     "version": "1.1.3",
@@ -298,7 +460,18 @@
       "Nhấn tiện ích sẽ tự mở ứng dụng nếu chưa chạy",
       "Chỉ một cửa sổ ứng dụng: mở lại sẽ đưa cửa sổ hiện có lên trước",
       "Trang cuối của trình cài đặt có thể mở hướng dẫn cài tiện ích"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "擴充免配對碼"
+      ],
+      "en": [
+        "Extension needs no pairing code"
+      ],
+      "vi": [
+        "Tiện ích không cần mã ghép nối"
+      ]
+    }
   },
   {
     "version": "1.1.2",
@@ -317,7 +490,18 @@
       "Cài đặt: thêm nút \"Mở thư mục ứng dụng\", \"Mở thư mục tiện ích\" và \"Hướng dẫn cài tiện ích\"",
       "Cài đặt hiển thị phiên bản hiện tại; nhấn để tải bản mới nhất",
       "Trang web: thêm hướng dẫn cài tiện ích có hình và nhật ký cập nhật"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "設定新增捷徑按鈕、網站教學"
+      ],
+      "en": [
+        "Settings shortcuts and website guide"
+      ],
+      "vi": [
+        "Phím tắt trong cài đặt, hướng dẫn trên web"
+      ]
+    }
   },
   {
     "version": "1.1.1",
@@ -342,7 +526,18 @@
       "Sửa lỗi sản phẩm momo bị nhận diện theo màu (tìm sai sản phẩm)",
       "So khớp phân biệt các phiên bản của cùng một mẫu (ví dụ G502 X PLUS và G502 HERO)",
       "Ra mắt trang web tải về và hướng dẫn"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "安裝程式、三種語言"
+      ],
+      "en": [
+        "Installer and three languages"
+      ],
+      "vi": [
+        "Trình cài đặt, ba ngôn ngữ"
+      ]
+    }
   },
   {
     "version": "1.1.0",
@@ -364,6 +559,17 @@
       "Tự động lưu kết quả vào Excel",
       "Tiện ích trình duyệt: gửi trang sản phẩm momo / Shopee từ trình duyệt",
       "Chế độ AI tùy chọn (Claude API key riêng, có phí)"
-    ]
+    ],
+    "short": {
+      "zh": [
+        "第一版"
+      ],
+      "en": [
+        "First release"
+      ],
+      "vi": [
+        "Bản đầu tiên"
+      ]
+    }
   }
 ]

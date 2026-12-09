@@ -444,7 +444,8 @@
     btn.setAttribute("aria-expanded", logOpen);
     document.getElementById("log").innerHTML = (logOpen ? LOG : LOG.slice(0, 1)).map(e =>
       `<div class="rel"><h3>v${e.version}<span class="d">${e.date}</span></h3><ul>` +
-      (e[k] || e.en).map(x => `<li>${x.replace(/</g, "&lt;")}</li>`).join("") + "</ul></div>").join("");
+      // 網站只顯示簡短版（short），詳細內容在 GitHub 發佈頁和程式的更新對話框
+      ((e.short && (e.short[k] || e.short.en)) || e[k] || e.en).map(x => `<li>${x.replace(/</g, "&lt;")}</li>`).join("") + "</ul></div>").join("");
   }
   fetch("changelog.json").then(r => r.json()).then(j => { LOG = j; renderLog(); }).catch(() => {});
   document.getElementById("log-more").onclick = () => { logOpen = !logOpen; renderLog(); };
