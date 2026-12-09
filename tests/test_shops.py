@@ -74,6 +74,8 @@ def test_link_reasons():
         shops.SHOPS.update(saved)
     assert r["link_reasons"] == {"東森購物": "nomatch", "博客來": "none"}, r["link_reasons"]
     assert set(r["search_links"]) == {"東森購物", "博客來"}
+    # 沒有相符的商品時，照樣列出搜到的結果（標示「其他搜尋結果」，備註寫哪裡不同）
+    assert [o["group"] for o in r["offers"]] == ["other"] and r["offers"][0]["note"]
 
 
 def test_site_lists_consistent():

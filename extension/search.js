@@ -168,7 +168,7 @@ async function runTask(task) {
         await showTab(tabId);
         break;
       }
-      result = { id: task.id, status: r.items.length ? "ok" : "none", items: r.items, debug: r.debug };
+      result = { id: task.id, status: r.items.length ? "ok" : "none", items: r.items, debug: r.debug, empty: r.empty };
       if (r.items.length >= MAX_ITEMS) break;
       stable = r.items.length && r.items.length === prev ? stable + 1 : 0;
       if (stable >= 2) break; // 筆數不再增加
@@ -268,7 +268,11 @@ function readResults(max) {
     if (generic.length >= 2) items = generic;
   }
   if (items.length < max) window.scrollBy(0, 1200); // 讓還沒顯示的商品載入
-  let debug = null;
+  let debug = null, empty = false;
+  if (!items.length && /查無|找不到|沒有找到|沒有符合|無符合|搜尋結果\s*[:：]?\s*0|共\s*0\s*(筆|項|件)|0\s*筆結果|no results/i
+      .test((document.body && document.body.innerText || "").slice(0, 20000))) {
+    empty = true; // 網站明確說查無商品（不是讀不到）
+  }
   if (!items.length) {
     // 診斷資料：讀不到時存起來，方便調整這個網站的讀取規則
     const anchors = [...document.querySelectorAll("a[href]")].slice(0, 60)
@@ -286,7 +290,7 @@ function readResults(max) {
     debug = { url: location.href, title: document.title, textLength: (document.body.innerText || "").length,
               anchors, prices };
   }
-  return { status: "ok", items, debug };
+  return { status: "ok", items, debug, empty };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender) => {

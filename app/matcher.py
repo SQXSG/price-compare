@@ -330,10 +330,11 @@ def _category_word(name: str) -> str:
     n = _FOR_RE.sub(" ", norm(name))
     mc = main_category(name)
     cw = [w for w, c, lv in _CAT_WORDS if c in mc and w in n]
+    cw.sort(key=lambda w: w.isascii())  # 台灣網站用中文種類名搜比較準（「行動電源」優先於「power bank」）
     return cw[0] if cw else ""
 
 
-MAX_QUERIES = 5
+MAX_QUERIES = 6
 # 功能、介面關鍵字：跟種類一起搜，找到標題寫法不同的同類商品（例如「usb 讀卡機」「sd卡 tf卡 讀卡機」）
 FEATURES = ["type-c", "usb-c", "usb", "lightning", "sd卡", "tf卡", "microsd", "cf卡", "雙頭", "雙槽", "多合一", "otg",
             "藍牙", "無線", "有線", "磁吸", "快充", "降噪", "電競", "機械式", "靜音", "折疊", "防水", "大容量", "迷你"]
@@ -347,6 +348,19 @@ def features(name: str) -> list:
     if "usb" in found and ("type-c" in found or "usb-c" in found):
         found.remove("usb")
     return found
+
+
+def core_query(name: str) -> str:
+    """最寬鬆的核心關鍵字（例如「usb 讀卡機」「隨身碟」）：名稱太詳細時有些網站會搜不到東西，先用核心詞搜一定有結果。"""
+    name = strip_tags(name)
+    cat = _category_word(name)
+    feats = features(name)
+    if cat:
+        return " ".join(feats[:1] + [cat])
+    if feats:
+        return feats[0]
+    words = clean_name(name).split()
+    return " ".join(words[:2])
 
 
 def build_queries(product: dict) -> list:
@@ -396,6 +410,10 @@ def build_queries(product: dict) -> list:
     for q in old:
         if q not in qs:
             qs.append(q)
+    # 核心詞放最前面：先確定搜得到東西，再用比較詳細的關鍵字找同一款
+    core = core_query(name)
+    if core:
+        qs = [core] + [q for q in qs if q != core]
     return qs[:MAX_QUERIES]
 
 

@@ -295,7 +295,7 @@ class App:
 
     def _link_text(self, site):
         reason = getattr(self, "link_reasons", {}).get(site)
-        return t("link_" + reason) if reason in ("login", "none", "unread", "nomatch", "error") else t("search_in_browser")
+        return t("link_" + reason) if reason in ("login", "none", "unread", "nomatch", "error", "empty") else t("search_in_browser")
 
     def _diff(self, o):
         price, base = o.get("price"), self.base
@@ -357,7 +357,7 @@ class App:
         val = price if self.sort_key == "price" else self._unit_key
         out = []
         # 先列相同／相近的商品，再列「同品牌・不同容量」，各自依選的方式排序
-        for g in (0, 1, 2, 3):
+        for g in (0, 1, 2, 3, 4):
             part = [o for o in offers if self._group(o) == g]
             have = [o for o in part if val(o) is not None]
             none = [o for o in part if val(o) is None]  # 沒有價格的排在那一類最後
@@ -366,7 +366,7 @@ class App:
 
     @staticmethod
     def _group(o):
-        return {"variant": 1, "samebrand": 2, "samecat": 3}.get(o.get("group"), 0)
+        return {"variant": 1, "samebrand": 2, "samecat": 3, "other": 4}.get(o.get("group"), 0)
 
     def render_rows(self):
         fmt = lambda v: "" if v is None else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
