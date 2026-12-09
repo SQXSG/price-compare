@@ -25,6 +25,7 @@
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   section, h3 { scroll-margin-top: 76px; }
+  #download { scroll-margin-top: 126px; }
   @media (max-width: 760px) { section, h3 { scroll-margin-top: 140px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--tx); background: var(--page); line-height: 1.7; }
@@ -69,6 +70,16 @@
   .lang-menu button.on { font-weight: 700; color: var(--h); }
   .lang-menu button.on::after { content: "✓"; }
   @media (max-width: 520px) { .theme .t { display: none; } }
+  /* 捲過標題後，下載按鈕留在上方選單下面；捲到「使用教學」就收起來 */
+  .dlbar { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .25s ease, opacity .2s ease; border-top: 1px solid transparent; }
+  .dlbar > div { overflow: hidden; }
+  .dlbar.show { grid-template-rows: 1fr; opacity: 1; border-top-color: rgba(255,255,255,.18); }
+  .dlbar .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; }
+  .dlbar .btn { margin: 0; padding: 6px 14px; font-size: 14px; }
+  .dlbar .btn:hover, .dlbar .btn:focus-visible { transform: scale(1.06); }
+  .dlbar .v { font-size: 13px; opacity: .85; }
+  .dlbar:not(.show) a { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { .dlbar { transition: none; } }
   .hero { padding: 40px 0 50px; }
   .hero h1 { font-size: 34px; margin: 0 0 8px; }
   .hero p { font-size: 18px; opacity: .95; margin: 0 0 24px; }
@@ -132,6 +143,17 @@
         </div>
       </div>
     </nav>
+  </div>
+  <div class="dlbar" id="dlbar" aria-hidden="true">
+    <div><div class="wrap"><div class="row">
+      <a class="btn" href="https://github.com/SQXSG/price-compare/releases/latest/download/PriceCompare-Setup.exe">
+        <span data-l="zh">⬇ 下載 Windows 安裝程式</span><span data-l="en">⬇ Download for Windows</span><span data-l="vi">⬇ Tải cho Windows</span>
+      </a>
+      <a class="btn ghost" href="https://github.com/SQXSG/price-compare/releases/latest/download/PriceCompare-Setup.zip">
+        <span data-l="zh">壓縮檔 (.zip)</span><span data-l="en">Zip file</span><span data-l="vi">File nén (.zip)</span>
+      </a>
+      <span class="v" id="dlbar-ver"></span>
+    </div></div></div>
   </div>
 </div>
 <header>
@@ -537,10 +559,21 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
     history.replaceState(null, "", location.pathname + location.search);
   };
+  // 下載列：標題區的下載按鈕捲出畫面後出現，「使用教學」捲到上方時收起
+  const dlbar = document.getElementById("dlbar"), heroBtn = document.getElementById("dl-exe"), guide = document.getElementById("guide");
+  const bar = document.querySelector(".topbar nav");
+  function updateDlbar() {
+    const top = bar.getBoundingClientRect().bottom;
+    const show = heroBtn.getBoundingClientRect().bottom < top && guide.getBoundingClientRect().top > top + 1;
+    if (dlbar.classList.contains("show") !== show) { dlbar.classList.toggle("show", show); dlbar.setAttribute("aria-hidden", !show); }
+  }
+  addEventListener("scroll", updateDlbar, { passive: true });
+  addEventListener("resize", updateDlbar);
+  updateDlbar();
   // 顯示最新版本號
   fetch("https://api.github.com/repos/SQXSG/price-compare/releases/latest")
     .then(r => r.ok ? r.json() : null)
-    .then(j => { if (j && j.tag_name) document.getElementById("ver").textContent = j.tag_name + " · Windows 10 / 11"; })
+    .then(j => { if (j && j.tag_name) { document.getElementById("ver").textContent = j.tag_name + " · Windows 10 / 11"; document.getElementById("dlbar-ver").textContent = j.tag_name; } })
     .catch(() => {});
 </script>
 </body>
