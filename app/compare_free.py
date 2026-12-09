@@ -92,7 +92,8 @@ def ext_searcher(bridge, site, tpl, domain):
 def _search_site(name, fn, queries, prod, log, failed, ext=False):
     """failed[name] 記錄沒有結果的原因：login / none（擴充沒回應）/ error / unread（讀不到商品）/ nomatch（沒有相同商品）"""
     best, raw = {}, 0
-    for q in queries[:2] if ext else queries:
+    # 每組關鍵字都搜，合併結果（瀏覽器擴充每搜一次要開一個分頁，最多搜 3 組）
+    for q in queries[:3] if ext else queries:
         try:
             items = fn(q)
         except NeedLogin:
@@ -114,20 +115,19 @@ def _search_site(name, fn, queries, prod, log, failed, ext=False):
             s, note, kind = matcher.classify(prod, it["title"], it.get("price"))
             note = "; ".join(x for x in (note, it.get("extra_note", "")) if x)
             if s >= SIMILAR and (it["url"] not in best or best[it["url"]]["_score"] < s):
-                group = "variant" if kind.startswith("variant") else "same" if s >= SAME else "similar"
-                label = t(kind) if group == "variant" else t(group)
+                group = ("variant" if kind.startswith("variant") else kind if kind in ("samebrand", "samecat")
+                         else "same" if s >= SAME else "similar")
+                label = t(kind) if group in ("variant", "samebrand", "samecat") else t(group)
                 best[it["url"]] = {**it, "_score": s, "note": note, "match": label, "group": group,
                                    "_same": group == "same", "currency": "TWD", "in_stock": it.get("in_stock")}
-        # 第一個關鍵字已經找到「相同」商品，就不用再試下一個
-        if any(v["_same"] for v in best.values()):
-            break
     ranked = sorted(best.values(), key=lambda v: (-v["_score"], v.get("price") or 1e12))
     if not ranked:
         failed[name] = "nomatch" if raw else "unread"
     # 每個網站：相同／相近的最多 3 筆，同品牌不同容量的另外最多 2 筆
-    main = [v for v in ranked if v["group"] != "variant"][:PER_SITE]
-    other = sorted((v for v in ranked if v["group"] == "variant"), key=lambda v: v.get("price") or 1e12)[:VARIANTS_PER_SITE]
-    return main + other
+    main = [v for v in ranked if v["group"] in ("same", "similar")][:PER_SITE]
+    by_price = lambda g: sorted((v for v in ranked if v["group"] == g), key=lambda v: v.get("price") or 1e12)
+    return main + by_price("variant")[:VARIANTS_PER_SITE] + by_price("samebrand")[:VARIANTS_PER_SITE] + \
+        by_price("samecat")[:VARIANTS_PER_SITE]
 
 
 def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> dict:

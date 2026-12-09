@@ -74,7 +74,7 @@ def test_capacity_variants():
     assert kind == "variant_cap" and "128GB" in note and s_ < SAME
     assert "2TB" in cls(o, "SanDisk 2TB Ultra Luxe SDDDC4 USB3.2 隨身碟", 7450)[1]
     # 別的品牌或別的型號不算「同品牌不同容量」
-    assert cls(o, "Kingston 128GB 隨身碟", 400)[0] < SIMILAR
+    assert cls(o, "Kingston 128GB 隨身碟", 400)[2] == "samecat"  # 只列在「同類・其他品牌」
     ko = {"name": "DataTraveler SE9 G3 128GB USB3.2 隨身碟(DTSE9G3/128GB)", "brand": "Kingston", "price": 826}
     assert cls(ko, "金士頓 Kingston DTXM 256G DataTraveler Exodia M USB3.2 256GB", 746)[0] < SIMILAR
 
@@ -90,6 +90,21 @@ def test_clothing_attributes():
 def test_bundle_note():
     o = {"name": "M331 無線靜音滑鼠(黑)", "brand": "Logitech", "price": 599}
     assert "多入" in cls(o, "M331 無線靜音滑鼠(黑) 5入組", 3412)[1]
+
+
+
+def test_split_queries_and_relations():
+    p = {"name": "KINYO USB 3.2 Gen1 雙頭雙槽高速讀卡機 SD卡/TF卡/手機讀卡/行車紀錄器(KCR-220)", "brand": "", "price": 399}
+    assert M.main_category(p["name"]) == {"cardreader"}
+    q = M.build_queries(p)
+    assert q[:3] == ["kinyo kcr-220 讀卡機", "kcr-220", "kinyo 讀卡機"], q
+    assert any("讀卡機" in x and "usb" in x for x in q), q
+    s_, note, kind = cls(p, "KINYO KCR-220 USB3.2 雙頭讀卡機", 350)
+    assert kind == "same" and s_ >= SAME and note.startswith("完全相同")
+    assert cls(p, "KCR-220 雙頭讀卡機 SD/TF", 350)[0] >= SAME
+    assert cls(p, "KINYO 讀卡機 KCR-213", 299)[2] == "samebrand"
+    assert cls(p, "Transcend 創見 RDF5 USB3.1 讀卡機", 450)[2] == "samecat"
+    assert cls(p, "SanDisk 64GB microSD 記憶卡", 300)[0] < SIMILAR
 
 
 if __name__ == "__main__":

@@ -4,15 +4,27 @@
     "date": "2026-12-09",
     "zh": [
       "設定的「Excel 與擴充連線」新增「清除 Excel 紀錄」，可以一次刪除所有比價紀錄（會先確認；Excel 開著時會提醒先關閉）",
-      "「檢查更新」不再跳到你正在用的 Chrome：有裝擴充時另開一個視窗顯示更新日誌，問完自動關閉；沒裝擴充時直接在對話框顯示更新內容"
+      "「檢查更新」不再跳到你正在用的 Chrome：有裝擴充時另開一個視窗顯示更新日誌，問完自動關閉；沒裝擴充時直接在對話框顯示更新內容",
+      "搜尋時把商品名稱拆成多組關鍵字分開搜尋，例如 KINYO KCR-220 讀卡機會搜「kinyo kcr-220 讀卡機」「kcr-220」「kinyo 讀卡機」「usb 雙頭 讀卡機」，找到更多寫法不同的同款與同類商品",
+      "備註開頭會寫出比對結果：「完全相同」或「品牌、型號、種類、容量…相同」，不同的地方接在後面",
+      "結果多兩類，用灰字列在後面參考：「同品牌・其他型號」和「同類商品」",
+      "讀卡機自成一類，不會再跟 SD 卡、記憶卡、手機混在一起；賣場名稱（例如【MR3C】）不會被當成型號"
     ],
     "en": [
       "Settings → Excel and extension connection now has \"Clear Excel records\" to delete all comparison records at once (asks first, and reminds you to close Excel if it's open)",
-      "\"Check for updates\" no longer jumps to the Chrome window you're using: with the extension it shows the changelog in a separate window that closes by itself afterwards; without it, the changes appear in the dialog"
+      "\"Check for updates\" no longer jumps to the Chrome window you're using: with the extension it shows the changelog in a separate window that closes by itself afterwards; without it, the changes appear in the dialog",
+      "Each product name is split into several keyword groups searched separately (e.g. KINYO KCR-220 card reader → \"kinyo kcr-220 讀卡機\", \"kcr-220\", \"kinyo 讀卡機\", \"usb 雙頭 讀卡機\"), finding more listings of the same and similar products",
+      "The note now starts with what matches: \"exact match\" or \"same brand, model, type, size…\", followed by any differences",
+      "Two more groups listed in gray below: \"Same brand, other model\" and \"Same type\"",
+      "Card readers are their own type and no longer mixed with SD cards, memory cards or phones; shop names such as [MR3C] are no longer taken as model numbers"
     ],
     "vi": [
       "Cài đặt → Excel và kết nối tiện ích có thêm \"Xóa dữ liệu Excel\" để xóa toàn bộ dữ liệu so sánh (hỏi trước; nhắc đóng Excel nếu đang mở)",
-      "\"Kiểm tra cập nhật\" không còn nhảy sang cửa sổ Chrome bạn đang dùng: có tiện ích thì nhật ký cập nhật hiện trong một cửa sổ riêng và tự đóng sau đó; không có tiện ích thì nội dung hiện ngay trong hộp thoại"
+      "\"Kiểm tra cập nhật\" không còn nhảy sang cửa sổ Chrome bạn đang dùng: có tiện ích thì nhật ký cập nhật hiện trong một cửa sổ riêng và tự đóng sau đó; không có tiện ích thì nội dung hiện ngay trong hộp thoại",
+      "Tên sản phẩm được tách thành nhiều nhóm từ khóa tìm riêng (vd. đầu đọc thẻ KINYO KCR-220 → \"kinyo kcr-220 讀卡機\", \"kcr-220\", \"kinyo 讀卡機\", \"usb 雙頭 讀卡機\"), tìm được nhiều tin đăng cùng mẫu và cùng loại hơn",
+      "Ghi chú giờ bắt đầu bằng phần giống nhau: \"giống hoàn toàn\" hoặc \"cùng hãng, mẫu, loại, dung lượng…\", rồi đến phần khác",
+      "Thêm hai nhóm màu xám ở dưới: \"Cùng hãng, mẫu khác\" và \"Cùng loại\"",
+      "Đầu đọc thẻ là một loại riêng, không còn lẫn với thẻ SD, thẻ nhớ hay điện thoại; tên cửa hàng như [MR3C] không bị coi là mã mẫu"
     ]
   },
   {
