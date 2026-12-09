@@ -34,7 +34,8 @@ def test_box_unit_price():
 
 def test_series_words():
     o = {"name": "五月花厚棒抽取式衛生紙90抽x10包/袋", "brand": "五月花", "price": 195}
-    assert matcher.score(o, "【蝦皮直營】五月花新柔韌抽取衛生紙100抽x10", 137)[0] < 0.45
+    # 同品牌不同系列：不算相同，只列在「同品牌・其他型號」
+    assert matcher.classify(o, "【蝦皮直營】五月花新柔韌抽取衛生紙100抽x10", 137)[2] in ("samebrand", "variant_cap")
     assert matcher.score(o, "五月花 厚棒抽取式衛生紙6袋/箱(90抽x10包/袋)", 1218)[0] >= 0.70
 
 

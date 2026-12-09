@@ -43,6 +43,70 @@ def test_queries_keep_category():
     assert any("行動電源" in x for x in q), q
 
 
+def cls(orig, title, price=None):
+    return M.classify(orig, title, price)
+
+
+def test_brand_first_queries():
+    q = M.build_queries({"name": "【SanDisk 晟碟】Ultra Luxe USB 3.2 隨身碟 64GB", "brand": ""})
+    assert q[0] == "sandisk 隨身碟 64gb", q
+    # 賣場標語不是品牌
+    for n in ["【3C驗證】ANKER安克MagGo超薄磁吸行動電源10000mAh A1664", "【MR3C】含稅公司貨 SanDisk Ultra Luxe 64GB SDDDC4 隨身碟"]:
+        assert M.guess_brand({"name": n, "brand": ""}) in ("anker", "sandisk"), n
+    assert M.guess_brand({"name": "【現貨速發】彈性牛仔褲男 直筒", "brand": ""}) == ""
+    # 介面規格、多容量不是型號
+    assert M.model_codes("Kingston 128GB USB3.2 Gen1 8g16g32g64g128gb R99N") == set()
+
+
+def test_unbranded_queries_use_attributes():
+    q = M.build_queries({"name": "素面 純棉 短袖 圓領 T恤 男 白色", "brand": ""})
+    assert q[0].startswith("純棉 素面") and "t恤" in q[0] and "白" in q[0], q
+    q = M.build_queries({"name": "中性筆 0.5mm 黑色 12支入", "brand": ""})
+    assert q[0] == "中性筆 黑 0.5mm", q
+    # 標題有型號或英文系列名，就算沒寫品牌也先用名稱搜
+    assert M.build_queries({"name": "M331 無線靜音滑鼠(黑)", "brand": ""})[0] == "m331 滑鼠"
+
+
+def test_capacity_variants():
+    o = {"name": "SanDisk Ultra Luxe 64GB SDDDC4 隨身碟", "brand": "SanDisk", "price": 490}
+    assert cls(o, "SanDisk SDDDC4 Ultra Luxe USB Type C+A 64G 雙用隨身碟", 490)[2] == "same"
+    s_, note, kind = cls(o, "SanDisk SDDDC4 Ultra Luxe USB Type C+A 128G 雙用隨身碟", 700)
+    assert kind == "variant_cap" and "128GB" in note and s_ < SAME
+    assert "2TB" in cls(o, "SanDisk 2TB Ultra Luxe SDDDC4 USB3.2 隨身碟", 7450)[1]
+    # 別的品牌或別的型號不算「同品牌不同容量」
+    assert cls(o, "Kingston 128GB 隨身碟", 400)[2] == "samecat"  # 只列在「同類・其他品牌」
+    ko = {"name": "DataTraveler SE9 G3 128GB USB3.2 隨身碟(DTSE9G3/128GB)", "brand": "Kingston", "price": 826}
+    assert cls(ko, "金士頓 Kingston DTXM 256G DataTraveler Exodia M USB3.2 256GB", 746)[0] < SIMILAR
+
+
+def test_clothing_attributes():
+    o = {"name": "素面 純棉 短袖 圓領 T恤 男 白色", "brand": "", "price": 199}
+    assert cls(o, "純棉素面圓領短袖T恤 男 白", 199)[0] >= SAME
+    assert "印花" in cls(o, "印花 純棉 短袖T恤 男 白色", 199)[1]
+    assert "聚酯" in cls(o, "素面 聚酯 短袖 T恤 白", 199)[1]
+    assert cls(o, "素面 純棉 短袖 T恤 女 白", 199)[0] < SIMILAR
+
+
+def test_bundle_note():
+    o = {"name": "M331 無線靜音滑鼠(黑)", "brand": "Logitech", "price": 599}
+    assert "多入" in cls(o, "M331 無線靜音滑鼠(黑) 5入組", 3412)[1]
+
+
+
+def test_split_queries_and_relations():
+    p = {"name": "KINYO USB 3.2 Gen1 雙頭雙槽高速讀卡機 SD卡/TF卡/手機讀卡/行車紀錄器(KCR-220)", "brand": "", "price": 399}
+    assert M.main_category(p["name"]) == {"cardreader"}
+    q = M.build_queries(p)
+    assert q[:3] == ["kinyo kcr-220 讀卡機", "kcr-220", "kinyo 讀卡機"], q
+    assert any("讀卡機" in x and "usb" in x for x in q), q
+    s_, note, kind = cls(p, "KINYO KCR-220 USB3.2 雙頭讀卡機", 350)
+    assert kind == "same" and s_ >= SAME and note.startswith("完全相同")
+    assert cls(p, "KCR-220 雙頭讀卡機 SD/TF", 350)[0] >= SAME
+    assert cls(p, "KINYO 讀卡機 KCR-213", 299)[2] == "samebrand"
+    assert cls(p, "Transcend 創見 RDF5 USB3.1 讀卡機", 450)[2] == "samecat"
+    assert cls(p, "SanDisk 64GB microSD 記憶卡", 300)[0] < SIMILAR
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

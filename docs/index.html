@@ -111,9 +111,9 @@
     <div class="grid">
       <div class="card">
         <h3><span data-l="zh">🔎 自動找同款</span><span data-l="en">🔎 Finds the same product</span><span data-l="vi">🔎 Tìm đúng sản phẩm</span></h3>
-        <span data-l="zh">依型號、規格、品牌、顏色比對，標示「相同」或「相近」，自動排除保護殼等配件。</span>
-        <span data-l="en">Matches by model, specs, brand and color; marks results as "Same" or "Similar" and filters out accessories.</span>
-        <span data-l="vi">So khớp theo mẫu, thông số, hãng và màu; đánh dấu "Giống" hoặc "Tương tự" và loại bỏ phụ kiện.</span>
+        <span data-l="zh">先找同品牌，再比型號、容量、顏色、材質、款式，標示「相同」「相近」或「同品牌・不同容量」，自動排除保護殼等配件。</span>
+        <span data-l="en">Looks for the same brand first, then compares model, size, color, material and style; marks results as "Same", "Similar" or "Same brand, other size" and filters out accessories.</span>
+        <span data-l="vi">Tìm cùng hãng trước, rồi so mẫu, dung lượng, màu, chất liệu, kiểu dáng; đánh dấu "Giống", "Tương tự" hoặc "Cùng hãng, khác dung lượng" và loại bỏ phụ kiện.</span>
       </div>
       <div class="card">
         <h3><span data-l="zh">📊 自動記錄到 Excel</span><span data-l="en">📊 Saves to Excel</span><span data-l="vi">📊 Lưu vào Excel</span></h3>
@@ -172,7 +172,7 @@
     <h3><span data-l="zh">1. 比價</span><span data-l="en">1. Compare</span><span data-l="vi">1. So sánh</span></h3>
     <ol data-l="zh">
       <li>複製商品網址，貼到程式最上面的欄位，按「開始比價」。可以連續貼多個，會依序處理。</li>
-      <li>約 10～30 秒後，結果會依價格由低到高排列。「相同」是同型號同規格，「相近」請看備註（例如顏色、版本不同）。</li>
+      <li>約 10～30 秒後，結果會依價格由低到高排列。「相同」是同型號同規格，「相近」請看備註（例如顏色、版本不同）。同品牌但容量不同的商品（例如 64GB 找到 128GB）會用灰字另外列在下面，單價欄可以比每 GB 多少錢。</li>
       <li>有裝瀏覽器擴充時，momo、蝦皮也會自動搜尋並一起比對（瀏覽器會短暫開一個分頁，讀完自動關閉）。沒裝擴充時，最下面會有藍字列可以在瀏覽器搜尋。</li>
       <li>雙擊任一列會打開那個商品頁。表格上方可以依價格、單價、網站排序。</li>
       <li><b>單價</b>：程式會從標題算出總數量（例如「6袋/箱(90抽x10包/袋)」= 5400 抽），換算成每抽、每 ml、每 g 的價格，括號裡是比原商品貴或便宜幾 %。整箱、多入組也能公平比較。</li>
@@ -269,7 +269,8 @@
       <li><b>打不開價格比對程式</b>：確認已用安裝程式安裝；或先手動開啟程式再按一次。瀏覽器詢問時要按「開啟」。</li>
       <li><b>配對碼錯誤</b>：程式是 v1.3 以前的舊版，請下載最新版安裝。</li>
       <li><b>這個分頁不是一般網頁</b>：要在商品頁上按，新分頁或設定頁不行。</li>
-      <li><b>更新程式</b>：程式「設定」→「檢查更新」，有新版會詢問是否更新，按「是」就會自動下載安裝並重新打開，桌面的擴充資料夾也會一起更新，擴充會自動重新載入。如果擴充沒有更新，到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 即可。</li>
+      <li><b>更新程式</b>：程式「設定」→「檢查更新」，有裝擴充時會另開一個視窗顯示更新日誌、問完自動關閉，有新版會詢問是否更新，按「是」就會自動下載安裝並重新打開，桌面的擴充資料夾也會一起更新，擴充會自動重新載入。如果擴充沒有更新，到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 即可。</li>
+      <li><b>清除比價紀錄</b>：「設定」→「Excel 與擴充連線」→「清除 Excel 紀錄」，會刪除所有比價紀錄（無法復原），下次比價會重新建立。請先關閉 Excel。</li>
       <li><b>momo、蝦皮還是只顯示藍字連結</b>：確認擴充有開啟、Chrome 或 Edge 是預設瀏覽器。程式開著時第一次叫醒擴充沒成功，之後就不再自動開分頁，從擴充送一次網頁就會恢復。</li>
       <li><b>從 1.1.4 以前的版本升級</b>：舊擴充是從程式資料夾載入的，請先移除舊擴充，再照步驟 2 從桌面的 <code>價格比對擴充</code> 重新載入。</li>
     </ul>

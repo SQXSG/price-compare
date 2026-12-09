@@ -15,10 +15,7 @@ for name, (fn, dom) in list(shops.SHOPS.items()):
         return r
     shops.SHOPS[name] = (wrap, dom)
 
-SEEDS = ["SanDisk 隨身碟 64GB", "金士頓 隨身碟 128GB", "創見 隨身碟 256GB", "microSD 記憶卡 64GB", "小米 行動電源",
-         "Anker 行動電源 10000mAh", "斑馬 原子筆", "uni 自動鉛筆 0.5", "中性筆 0.5 黑", "筆記本 A5",
-         "adidas 帽T", "素面 帽T 男", "條紋 襯衫 女", "素面 純棉 T恤", "牛仔褲 男 直筒",
-         "膳魔師 保溫杯 350ml", "保溫瓶 500ml 不鏽鋼", "舒潔 抽取式衛生紙", "國際牌 吹風機", "iPhone 15 保護殼", "羅技 滑鼠 無線"]
+SEEDS = ["KINYO 讀卡機 KCR-220", "讀卡機 USB", "SanDisk 隨身碟 64GB", "羅技 滑鼠 無線", "舒潔 抽取式衛生紙", "素面 純棉 T恤", "Anker 行動電源 10000mAh"]
 out = []
 for seed in SEEDS:
     origs = []
@@ -34,6 +31,7 @@ for seed in SEEDS:
         page = {"url": o["url"], "title": o["title"], "html": "", "meta": {}, "text": "", "fetch_error": "", "hint": {},
                 "jsonld": [{"@type": "Product", "name": o["title"], "offers": {"price": str(o["price"])}}]}
         logs = []
+        t0 = time.time()
         try:
             res = compare_free.compare(page, log=logs.append, bridge=None,
                                        sites={"PChome 24h", "Yahoo購物中心", "露天拍賣", "東森購物"})
@@ -42,7 +40,7 @@ for seed in SEEDS:
         prod = res["product"]
         print(f"\n##### [{seed}] 原商品（{o['site']}）：{prod['name']}  ${prod['price']}  品牌猜測：{matcher.guess_brand(prod) or '-'}")
         print("  關鍵字：", matcher.build_queries(prod))
-        print("  結論：", res["summary"])
+        print("  結論：", res["summary"], f"（{time.time()-t0:.0f} 秒）")
         for x in sorted(res["offers"], key=lambda x: (x.get("group") == "variant", x["site"])):
             print(f"   [{x['match']}] {x['site']} ${x.get('price')}  {x['title'][:60]}  | {x.get('note','')}")
         print("  沒結果：", res["link_reasons"])

@@ -2,6 +2,7 @@
 import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -66,6 +67,7 @@ class App:
         self.ui: queue.Queue = queue.Queue()
         self.pending = 0
         self.server = None
+        self._info_lock = threading.Lock()
         self.bridge = ext_bridge.Bridge(lambda: int(self.cfg["port"]), lambda: self.cfg.get("ext_tab_mode", "window"))
 
         root.title(f"{t('app_title')}  v{VERSION}")
@@ -132,7 +134,7 @@ class App:
 
         cols = ("site", "title", "price", "diff", "match", "stock", "note")
         heads = tuple(t(k) for k in ("col_site", "col_title", "col_price", "col_diff", "col_match", "col_stock", "col_note"))
-        widths = (110, 300, 80, 140, 70, 50, 200)
+        widths = (110, 280, 80, 140, 120, 50, 170)
         frame = ttk.Frame(self.root)
         frame.pack(fill="both", expand=True, padx=8)
         self.tree = ttk.Treeview(frame, columns=cols, show="headings")
@@ -355,7 +357,7 @@ class App:
         val = price if self.sort_key == "price" else self._unit_key
         out = []
         # 先列相同／相近的商品，再列「同品牌・不同容量」，各自依選的方式排序
-        for g in (0, 1):
+        for g in (0, 1, 2, 3):
             part = [o for o in offers if self._group(o) == g]
             have = [o for o in part if val(o) is not None]
             none = [o for o in part if val(o) is None]  # 沒有價格的排在那一類最後
@@ -364,7 +366,7 @@ class App:
 
     @staticmethod
     def _group(o):
-        return 1 if o.get("group") == "variant" else 0
+        return {"variant": 1, "samebrand": 2, "samecat": 3}.get(o.get("group"), 0)
 
     def render_rows(self):
         fmt = lambda v: "" if v is None else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
@@ -455,21 +457,51 @@ class App:
 
     # ---------- 檢查更新 ----------
     def check_update(self, parent):
-        """打開網站的更新日誌，同時問 GitHub 最新版本；有新版就詢問要不要更新。"""
-        webbrowser.open(SITE + "#changelog")
+        """問 GitHub 最新版本；有新版就詢問要不要更新。
+        更新日誌請擴充另開一個視窗顯示（跟搜尋一樣，不動使用者原本的 Chrome），問完自動關閉；
+        沒有擴充時不開瀏覽器，直接在對話框裡顯示更新內容。"""
         self.log(t("update_checking"))
         call = lambda fn: self.ui.put(("call", fn))
+        info_win = {"id": None, "done": False}
+        self._info_win = info_win
+
+        def show_log():
+            if not self.cfg.get("ext_seen"):
+                return
+            wid = self.bridge.open_window(SITE + "#changelog")
+            with self._info_lock:
+                info_win["id"] = wid
+                late = info_win["done"]
+            if late:  # 對話框已經關了才開好：馬上關掉
+                self.bridge.close_window(wid)
+        threading.Thread(target=show_log, daemon=True).start()
 
         def work():
             try:
                 info = updater.latest()
             except Exception as e:
-                call(lambda: messagebox.showerror(t("check_update"), t("update_fail", e=e), parent=parent))
+                call(lambda: (self._close_info(info_win),
+                              messagebox.showerror(t("check_update"), t("update_fail", e=e), parent=parent)))
                 return
-            call(lambda: self._ask_update(parent, info))
+            call(lambda: self._ask_update(parent, info, info_win))
         threading.Thread(target=work, daemon=True).start()
 
-    def _ask_update(self, parent, info):
+    def _close_info(self, info_win):
+        """關掉檢查更新時另開的更新日誌視窗。"""
+        with self._info_lock:
+            info_win["done"] = True
+            wid, info_win["id"] = info_win["id"], None
+        if wid is not None:
+            threading.Thread(target=self.bridge.close_window, args=(wid,), daemon=True).start()
+
+    def _ask_update(self, parent, info, info_win=None):
+        try:
+            self._ask_update_inner(parent, info)
+        finally:
+            if info_win is not None:
+                self._close_info(info_win)
+
+    def _ask_update_inner(self, parent, info):
         if not updater.is_newer(info["version"], VERSION):
             messagebox.showinfo(t("check_update"), t("update_latest", v=VERSION), parent=parent)
             return
@@ -477,7 +509,12 @@ class App:
             # 不是用安裝程式裝的（例如直接跑原始碼）：只能到網站下載
             messagebox.showinfo(t("check_update"), t("update_manual", v=info["version"]), parent=parent)
             return
-        if not messagebox.askyesno(t("check_update"), t("update_ask", v=info["version"], cur=VERSION), parent=parent):
+        notes = re.sub(r"\n{3,}", "\n\n", (info.get("notes") or "").strip())
+        notes = notes[:700] + ("…" if len(notes) > 700 else "")
+        ask = t("update_ask", v=info["version"], cur=VERSION)
+        if notes:
+            ask = f"{ask}\n\n{t('update_notes')}\n{notes}"
+        if not messagebox.askyesno(t("check_update"), ask, parent=parent):
             return
         dlg = tk.Toplevel(self.root)
         dlg.title(t("check_update"))
@@ -695,10 +732,33 @@ class App:
                                              initialfile=os.path.basename(vars_["excel_path"].get()))
             if p:
                 vars_["excel_path"].set(p)
+        def clear_excel():
+            path = vars_["excel_path"].get().strip() or self.cfg["excel_path"]
+            if not os.path.exists(path):
+                messagebox.showinfo(t("clear_excel"), t("clear_excel_none"), parent=w)
+                return
+            if not messagebox.askyesno(t("clear_excel"), t("clear_excel_ask", p=path), icon="warning", parent=w):
+                return
+            try:
+                os.remove(path)
+            except PermissionError:
+                messagebox.showerror(t("clear_excel"), t("clear_excel_busy"), parent=w)
+                return
+            except OSError as e:
+                messagebox.showerror(t("clear_excel"), t("error", e=e), parent=w)
+                return
+            self.log(t("clear_excel_done"))
+            messagebox.showinfo(t("clear_excel"), t("clear_excel_done"), parent=w)
         row(x, t("excel_file"), ttk.Entry(x, textvariable=vars_["excel_path"], width=50),
             ttk.Button(x, text=t("browse"), command=browse))
+        cl = tk.Frame(x)
+        tk.Button(cl, text=t("clear_excel"), command=clear_excel, bg="#f59e0b", fg="white", activebackground="#d97706",
+                  activeforeground="white", relief="flat", padx=10, pady=2).pack(side="left")
+        ttk.Label(cl, text=t("clear_excel_hint"), foreground="#666").pack(side="left", padx=8)
+        row(x, "", cl)
+        cl.grid_configure(sticky="w")
         row(x, t("port"), ttk.Entry(x, textvariable=vars_["port"], width=8))
-        x.grid_slaves(row=1, column=1)[0].grid_configure(sticky="w")
+        x.grid_slaves(row=2, column=1)[0].grid_configure(sticky="w")
         tok = ttk.Entry(x, width=30)
         tok.insert(0, self.cfg["token"])
         tok.configure(state="readonly")
