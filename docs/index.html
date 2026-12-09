@@ -7,59 +7,93 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  // 先套用明亮／灰暗，避免載入時閃一下
+  (function () { var t = null; try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t); })();
+</script>
 <style>
-  :root { --c: #305496; --bg: #f6f8fb; --tx: #1f2937; --mut: #6b7280; --pay: #c2410c; }
+  :root { --c: #305496; --bg: #f6f8fb; --tx: #1f2937; --mut: #6b7280; --pay: #c2410c;
+    --page: #fff; --surf: #fff; --line: #e5e7eb; --line2: #d1d5db; --code: #eef2f7; --h: var(--c); --bar: var(--c);
+    --note: #fff7ed; --tipbg: #eef2fb; --link: #1d4ed8; --menu: #fff; --menutx: #1f2937; --menuhv: #eef2f7; color-scheme: light; }
+  /* 灰暗模式：右上角切換，記在 localStorage */
+  html[data-theme="dark"] { --bg: #23272e; --tx: #e5e7eb; --mut: #9ca3af; --pay: #ea580c;
+    --page: #1b1e23; --surf: #2a2f37; --line: #3a404a; --line2: #4b5260; --code: #363c46; --h: #93b4ee; --bar: #1e2b45;
+    --note: #3a2a1d; --tipbg: #1f2b40; --link: #8ab4f8; --menu: #2a2f37; --menutx: #e5e7eb; --menuhv: #363c46; color-scheme: dark; }
+  html.theme-anim body, html.theme-anim section, html.theme-anim .card, html.theme-anim .rel, html.theme-anim .topbar, html.theme-anim header { transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   section, h3 { scroll-margin-top: 76px; }
   @media (max-width: 760px) { section, h3 { scroll-margin-top: 140px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--tx); background: #fff; line-height: 1.7; }
-  header { background: var(--c); color: #fff; }
+  body { margin: 0; font-family: "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--tx); background: var(--page); line-height: 1.7; }
+  a { color: var(--link); }
+  header { background: var(--bar); color: #fff; }
   /* 上方選單固定在畫面最上面，往下捲也能直接切換章節與語言 */
-  .topbar { position: sticky; top: 0; z-index: 50; background: var(--c); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .topbar { position: sticky; top: 0; z-index: 50; background: var(--bar); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
   nav .brand { color: #fff; text-decoration: none; display: inline-block; transition: transform .18s ease; }
   nav .brand:hover, nav .brand:focus-visible { transform: scale(1.06); }
-  .more { background: #fff; color: var(--c); border: 1px solid var(--c); border-radius: 6px; padding: 6px 16px; font-size: 15px; cursor: pointer; transition: transform .18s ease, background .18s ease; }
-  .more:hover, .more:focus-visible { transform: scale(1.06); background: #eef2f7; }
+  .more { background: var(--surf); color: var(--h); border: 1px solid var(--h); border-radius: 6px; padding: 6px 16px; font-size: 15px; cursor: pointer; transition: transform .18s ease, background .18s ease; }
+  .more:hover, .more:focus-visible { transform: scale(1.06); background: var(--menuhv); }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
   nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; flex-wrap: wrap; gap: 10px; }
   nav .brand { font-weight: 700; font-size: 20px; }
   nav .links a { color: #fff; text-decoration: none; margin-right: 16px; opacity: .9; }
-  .langs button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; padding: 3px 9px; cursor: pointer; margin-left: 4px; }
-  .langs button.on { background: #fff; color: var(--c); }
+  /* 右上角：明亮／灰暗切換 + 語言下拉選單 */
+  .tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .topbar .wrap { max-width: 1120px; }
+  nav .links { margin-left: 14px; }
+  .theme { display: inline-flex; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; overflow: hidden; }
+  .theme button { background: transparent; color: #fff; border: 0; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; line-height: 1.4; }
+  .theme button + button { border-left: 1px solid rgba(255,255,255,.6); }
+  .theme button.on { background: #fff; color: var(--c); font-weight: 700; }
+  html[data-theme="dark"] .theme button.on { background: #e5e7eb; color: #1e2b45; }
+  .theme button:hover:not(.on), .theme button:focus-visible:not(.on) { background: rgba(255,255,255,.15); }
+  .langs { position: relative; }
+  .lang-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; line-height: 1.4; transition: background .18s ease; }
+  .lang-btn:hover, .lang-btn:focus-visible, .lang-btn[aria-expanded="true"] { background: rgba(255,255,255,.15); }
+  .lang-btn .arrow { display: inline-block; font-size: 11px; transition: transform .18s ease; }
+  .lang-btn[aria-expanded="true"] .arrow { transform: rotate(180deg); }
+  .lang-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 150px; margin: 0; padding: 4px; list-style: none; background: var(--menu); color: var(--menutx); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 60; }
+  .lang-menu[hidden] { display: none; }
+  .lang-menu li { margin: 0; }
+  .lang-menu button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; background: transparent; color: inherit; border: 0; border-radius: 5px; padding: 7px 10px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+  .lang-menu button:hover, .lang-menu button:focus-visible { background: var(--menuhv); outline: none; }
+  .lang-menu button.on { font-weight: 700; color: var(--h); }
+  .lang-menu button.on::after { content: "✓"; }
+  @media (max-width: 520px) { .theme .t { display: none; } }
   .hero { padding: 40px 0 50px; }
   .hero h1 { font-size: 34px; margin: 0 0 8px; }
   .hero p { font-size: 18px; opacity: .95; margin: 0 0 24px; }
   .btn { display: inline-block; background: #fff; color: var(--c); padding: 12px 22px; border-radius: 6px; font-weight: 700; text-decoration: none; margin: 0 10px 10px 0; }
-  .btn, .langs button, nav .links a, .card, .rel { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  .btn, nav .links a, .card, .rel { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
   .btn:hover, .btn:focus-visible { transform: scale(1.08); box-shadow: 0 6px 18px rgba(0,0,0,.22); }
-  .langs button:hover, .langs button:focus-visible { transform: scale(1.15); }
   nav .links a { display: inline-block; }
   nav .links a:hover, nav .links a:focus-visible { transform: scale(1.12); opacity: 1; }
   .card:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
-  .btn:active, .langs button:active { transform: scale(.97); }
-  @media (prefers-reduced-motion: reduce) { .btn, .langs button, nav .links a, .card { transition: none; } .btn:hover, .langs button:hover, nav .links a:hover, .card:hover { transform: none; } }
-  .btn.ghost { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
+  .btn:active { transform: scale(.97); }
+  @media (prefers-reduced-motion: reduce) { .btn, nav .links a, .card, .lang-btn .arrow { transition: none; } .btn:hover, nav .links a:hover, .card:hover { transform: none; } }
+  .btn.ghost, .btn.ghost:link, .btn.ghost:visited { background: transparent; color: #fff; border: 1px solid #fff; font-weight: 500; }
   .danger-btn { display: inline-block; background: #dc2626; color: #fff; padding: 1px 8px; border-radius: 4px; }
   #remove h2 { color: #dc2626; }
   .ver { font-size: 14px; opacity: .85; }
-  section { padding: 36px 0; border-bottom: 1px solid #e5e7eb; }
+  section { padding: 36px 0; border-bottom: 1px solid var(--line); }
   section:nth-child(even) { background: var(--bg); }
-  h2 { color: var(--c); margin-top: 0; }
+  h2 { color: var(--h); margin-top: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+  .card { background: var(--surf); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
   .card h3 { margin: 0 0 6px; font-size: 17px; }
   ol li, ul li { margin-bottom: 6px; }
-  code, kbd { background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: 14px; }
-  .shot { display: block; max-width: 100%; border: 1px solid #d1d5db; border-radius: 6px; margin: 10px 0 18px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  code, kbd { background: var(--code); padding: 1px 6px; border-radius: 4px; font-size: 14px; }
+  .shot { display: block; max-width: 100%; border: 1px solid var(--line2); border-radius: 6px; margin: 10px 0 18px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .shot.small { max-width: 320px; }
-  .rel { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+  .rel { background: var(--surf); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
   .rel h3 { margin: 0 0 4px; font-size: 17px; } .rel .d { color: var(--mut); font-size: 14px; margin-left: 8px; font-weight: 400; }
   .rel ul { margin: 6px 0 0; }
   .pay { display: inline-block; background: var(--pay); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; vertical-align: middle; margin-left: 8px; }
-  .note { border-left: 4px solid var(--pay); background: #fff7ed; padding: 10px 14px; border-radius: 4px; }
-  .tip { border-left: 4px solid var(--c); background: #eef2fb; padding: 10px 14px; border-radius: 4px; }
+  .note { border-left: 4px solid var(--pay); background: var(--note); padding: 10px 14px; border-radius: 4px; }
+  .tip { border-left: 4px solid var(--c); background: var(--tipbg); padding: 10px 14px; border-radius: 4px; }
   footer { color: var(--mut); font-size: 14px; padding: 24px 0 40px; }
   [data-l] { display: none; }
   html[lang="zh-Hant"] [data-l="zh"], html[lang="en"] [data-l="en"], html[lang="vi"] [data-l="vi"] { display: revert; }
@@ -77,8 +111,19 @@
         <a href="#remove"><span data-l="zh">移除教學</span><span data-l="en">Removal guide</span><span data-l="vi">Hướng dẫn gỡ</span></a>
         <a href="#api"><span data-l="zh">Claude API 金鑰</span><span data-l="en">Claude API key</span><span data-l="vi">Claude API key</span></a>
       </div>
-      <div class="langs">
-        <button data-set="zh-Hant">繁中</button><button data-set="en">EN</button><button data-set="vi">VI</button>
+      <div class="tools">
+        <div class="theme" role="group" aria-label="Theme">
+          <button type="button" data-theme-set="light"><span aria-hidden="true">☀</span> <span class="t"><span data-l="zh">明亮</span><span data-l="en">Light</span><span data-l="vi">Sáng</span></span></button>
+          <button type="button" data-theme-set="dark"><span aria-hidden="true">☾</span> <span class="t"><span data-l="zh">灰暗</span><span data-l="en">Dark</span><span data-l="vi">Tối</span></span></button>
+        </div>
+        <div class="langs">
+          <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu"><span id="lang-cur">繁體中文</span><span class="arrow" aria-hidden="true">▼</span></button>
+          <ul class="lang-menu" id="lang-menu" hidden>
+            <li><button type="button" data-set="zh-Hant" lang="zh-Hant">繁體中文</button></li>
+            <li><button type="button" data-set="en" lang="en">English</button></li>
+            <li><button type="button" data-set="vi" lang="vi">Tiếng Việt</button></li>
+          </ul>
+        </div>
       </div>
     </nav>
   </div>
@@ -426,18 +471,46 @@
 
 <script>
   const html = document.documentElement;
+  const LANG_NAMES = { "zh-Hant": "繁體中文", en: "English", vi: "Tiếng Việt" };
+  const langBtn = document.getElementById("lang-btn"), langMenu = document.getElementById("lang-menu");
   function setLang(l) {
     html.lang = l;
-    document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("on", b.dataset.set === l));
+    document.getElementById("lang-cur").textContent = LANG_NAMES[l] || l;
+    langMenu.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.set === l); b.setAttribute("aria-current", b.dataset.set === l); });
     try { localStorage.setItem("lang", l); } catch (e) {}
+    if (LOG && LOG.length) renderLog();
   }
+  // 語言下拉選單：點目前語言或箭頭展開，選完收合；點外面或按 Esc 也會收合
+  function openMenu(open, focus) {
+    langMenu.hidden = !open;
+    langBtn.setAttribute("aria-expanded", open);
+    if (open && focus) (langMenu.querySelector("button.on") || langMenu.querySelector("button")).focus();
+  }
+  langBtn.onclick = () => openMenu(langMenu.hidden, false);
+  langBtn.addEventListener("keydown", ev => { if (ev.key === "ArrowDown") { ev.preventDefault(); openMenu(true, true); } });
+  langMenu.addEventListener("keydown", ev => {
+    const items = [...langMenu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    if (ev.key === "ArrowDown") { ev.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (ev.key === "Escape") { openMenu(false); langBtn.focus(); }
+  });
+  langMenu.querySelectorAll("button").forEach(b => b.onclick = () => { setLang(b.dataset.set); openMenu(false); langBtn.focus(); });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".langs")) openMenu(false); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !langMenu.hidden) { openMenu(false); langBtn.focus(); } });
+  // 明亮／灰暗
+  function setTheme(t, save) {
+    html.setAttribute("data-theme", t);
+    document.querySelectorAll("[data-theme-set]").forEach(b => { b.classList.toggle("on", b.dataset.themeSet === t); b.setAttribute("aria-pressed", b.dataset.themeSet === t); });
+    if (save) try { localStorage.setItem("theme", t); } catch (e) {}
+  }
+  setTheme(html.getAttribute("data-theme") || "light", false);
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { html.classList.add("theme-anim"); setTheme(b.dataset.themeSet, true); });
   const saved = (() => { try { return localStorage.getItem("lang"); } catch (e) { return null; } })();
   const nav = (navigator.language || "").toLowerCase();
   setLang(saved || (nav.startsWith("vi") ? "vi" : nav.startsWith("zh") ? "zh-Hant" : "en"));
-  document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLang(b.dataset.set));
   // 版本更新日誌（docs/changelog.json）
   // 預設只顯示最新版本，按「展開」看全部
-  let LOG = [], logOpen = false;
+  var LOG = [], logOpen = false;
   const MORE = { zh: ["展開全部版本 ▼", "收合 ▲"], en: ["Show all versions ▼", "Collapse ▲"], vi: ["Xem tất cả phiên bản ▼", "Thu gọn ▲"] };
   function renderLog() {
     const k = html.lang === "zh-Hant" ? "zh" : html.lang;
@@ -458,7 +531,6 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
     history.replaceState(null, "", location.pathname + location.search);
   };
-  document.querySelectorAll(".langs button").forEach(b => b.addEventListener("click", renderLog));
   // 顯示最新版本號
   fetch("https://api.github.com/repos/SQXSG/price-compare/releases/latest")
     .then(r => r.ok ? r.json() : null)

@@ -1,5 +1,35 @@
 [
   {
+    "version": "1.3.7",
+    "date": "2026-12-09",
+    "zh": [
+      "網站右上角的語言選擇改成下拉選單：顯示目前的語言，點語言或右邊的向下箭頭展開，選完自動收合",
+      "網站新增灰暗模式：語言選單左邊可以切換「明亮」或「灰暗」，會記住你的選擇；第一次開啟時跟著電腦的深色設定"
+    ],
+    "en": [
+      "The language picker at the top right of the website is now a dropdown: it shows the current language; click it or the down arrow to open the list, and it closes after you choose",
+      "The website has a dark mode: switch between \"Light\" and \"Dark\" left of the language menu. Your choice is remembered; the first visit follows your computer's dark-mode setting"
+    ],
+    "vi": [
+      "Chọn ngôn ngữ ở góc trên bên phải trang web giờ là menu thả xuống: hiện ngôn ngữ đang dùng, nhấn vào tên ngôn ngữ hoặc mũi tên xuống để mở danh sách, chọn xong tự đóng",
+      "Trang web có chế độ tối: chuyển \"Sáng\" hoặc \"Tối\" ở bên trái menu ngôn ngữ. Lựa chọn được ghi nhớ; lần đầu sẽ theo cài đặt chế độ tối của máy tính"
+    ],
+    "short": {
+      "zh": [
+        "網站語言改成下拉選單",
+        "網站新增灰暗模式"
+      ],
+      "en": [
+        "Language dropdown on the website",
+        "Dark mode for the website"
+      ],
+      "vi": [
+        "Menu ngôn ngữ thả xuống trên trang web",
+        "Chế độ tối cho trang web"
+      ]
+    }
+  },
+  {
     "version": "1.3.6",
     "date": "2026-12-09",
     "zh": [
