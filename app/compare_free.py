@@ -1,10 +1,12 @@
 """免金鑰比價：辨識原商品 → 到各網站搜尋 → 比對是否同一商品 → 整理成結果。"""
 from concurrent.futures import ThreadPoolExecutor
+import re
 from urllib.parse import quote
 
 import matcher
 import unitprice
 import product as productmod
+import scraper
 import shops
 from i18n import t
 
@@ -19,6 +21,11 @@ class CompareError(Exception):
 
 class NeedLogin(Exception):
     """網站要求登入或驗證（交給使用者在瀏覽器處理）"""
+
+
+class SearchResult(list):
+    """搜尋結果；empty=True 表示網站明確說「查無商品」（不是讀不到）。"""
+    empty = False
 
 
 class NoExtension(Exception):
@@ -69,7 +76,8 @@ def ext_searcher(bridge, site, tpl, domain):
             raise NoExtension()
         if not r.get("items") and r.get("debug"):
             save_debug(site, q, r["debug"])
-        out = []
+        out = SearchResult()
+        out.empty = bool(r.get("empty"))
         rate = fx.rate(cur) if cur else None
         for it in (r.get("items") or [])[:20]:
             url = str(it.get("url", ""))
@@ -91,7 +99,7 @@ def ext_searcher(bridge, site, tpl, domain):
 
 def _search_site(name, fn, queries, prod, log, failed, ext=False):
     """failed[name] 記錄沒有結果的原因：login / none（擴充沒回應）/ error / unread（讀不到商品）/ nomatch（沒有相同商品）"""
-    best, raw = {}, 0
+    best, raw, others, empty = {}, 0, {}, 0
     # 每組關鍵字都搜，合併結果（瀏覽器擴充每搜一次要開一個分頁，最多搜 3 組）
     for q in queries[:3] if ext else queries:
         try:
@@ -109,12 +117,19 @@ def _search_site(name, fn, queries, prod, log, failed, ext=False):
             log(t("site_fail", site=name, e=type(e).__name__))
             return []
         raw += len(items)
+        empty += bool(getattr(items, "empty", False))
         for it in items:
             if not it.get("title") or it["url"].rstrip("/") == prod["url"].rstrip("/"):
                 continue
             s, note, kind = matcher.classify(prod, it["title"], it.get("price"))
             note = "; ".join(x for x in (note, it.get("extra_note", "")) if x)
-            if s >= SIMILAR and (it["url"] not in best or best[it["url"]]["_score"] < s):
+            if s < SIMILAR:
+                # 不相符的也先記下來：整個網站都沒有相符的商品時，列出最接近的幾筆讓使用者參考
+                if it["url"] not in others or others[it["url"]]["_score"] < s:
+                    others[it["url"]] = {**it, "_score": s, "note": note, "match": t("other_result"), "group": "other",
+                                         "_same": False, "currency": "TWD", "in_stock": it.get("in_stock")}
+                continue
+            if it["url"] not in best or best[it["url"]]["_score"] < s:
                 group = ("variant" if kind.startswith("variant") else kind if kind in ("samebrand", "samecat")
                          else "same" if s >= SAME else "similar")
                 label = t(kind) if group in ("variant", "samebrand", "samecat") else t(group)
@@ -122,12 +137,59 @@ def _search_site(name, fn, queries, prod, log, failed, ext=False):
                                    "_same": group == "same", "currency": "TWD", "in_stock": it.get("in_stock")}
     ranked = sorted(best.values(), key=lambda v: (-v["_score"], v.get("price") or 1e12))
     if not ranked:
-        failed[name] = "nomatch" if raw else "unread"
+        failed[name] = "nomatch" if raw else "empty" if empty else "unread"
+        if others:
+            # 有搜到東西但沒有相符的：照樣列出最接近的 2 筆，備註寫哪裡不同（也保留「在瀏覽器看」連結）
+            return sorted(others.values(), key=lambda v: -v["_score"])[:VARIANTS_PER_SITE]
     # 每個網站：相同／相近的最多 3 筆，同品牌不同容量的另外最多 2 筆
     main = [v for v in ranked if v["group"] in ("same", "similar")][:PER_SITE]
     by_price = lambda g: sorted((v for v in ranked if v["group"] == g), key=lambda v: v.get("price") or 1e12)
     return main + by_price("variant")[:VARIANTS_PER_SITE] + by_price("samebrand")[:VARIANTS_PER_SITE] + \
         by_price("samecat")[:VARIANTS_PER_SITE]
+
+
+def google_candidates(bridge, prod, on, log) -> list:
+    """用 Google 搜尋商品名稱（在使用者的瀏覽器），回傳第一頁裡支援的購物網站商品頁 [(網站, 網址)]。
+    Google 要求驗證時跟其他網站一樣把分頁交給使用者，不會自動繞過。"""
+    q = re.sub(r"\s+", " ", matcher.strip_tags(prod["name"])).strip()[:80]
+    r = bridge.search(shops.GOOGLE, shops.GOOGLE_URL.format(q=quote(q)), kind="google")
+    if r.get("status") == "login":
+        log(t("google_login"))
+        return []
+    if r.get("status") != "ok":
+        return []
+    out, seen = [], {shops.url_key(prod["url"])}
+    for it in r.get("items") or []:
+        url = str(it.get("url", ""))
+        site = shops.product_site(url)
+        if site and on(site) and shops.url_key(url) not in seen:
+            seen.add(shops.url_key(url))
+            out.append((site, url))
+    log(t("google_found", n=len(out)))
+    return out
+
+
+def google_check(bridge, prod, site, url):
+    """進入 Google 找到的商品頁，讀出名稱和價格後再比對一次；相符才回傳結果。"""
+    r = bridge.search(site, url, type="page")
+    if r.get("status") != "ok" or not isinstance(r.get("page"), dict):
+        return None
+    final = str(r["page"].get("url") or url)
+    p = productmod.extract(scraper.page_from_ext(final if final.startswith("https://") else url, r["page"]))
+    if not p["name"]:
+        return None
+    s, note, kind = matcher.classify(prod, p["name"], p["price"])
+    if s < SIMILAR:
+        return None
+    group = ("variant" if kind.startswith("variant") else kind if kind in ("samebrand", "samecat")
+             else "same" if s >= SAME else "similar")
+    label = t(kind) if group in ("variant", "samebrand", "samecat") else t(group)
+    item = {"site": site, "title": p["name"][:300], "price": p["price"], "url": url}
+    if site in shops.OVERSEAS:
+        return None  # 海外商品頁的價格幣別不一定，先不列
+    note = "; ".join(x for x in (note, t("google_note")) if x)
+    return {**item, "_score": s, "note": note, "match": label, "group": group,
+            "_same": group == "same", "currency": "TWD", "in_stock": None}
 
 
 def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> dict:
@@ -161,6 +223,8 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
                 for name, (fn, _domain) in shops.SHOPS.items() if on(name)}
         futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed, True)
                      for name, fn in ext_sites.items()})
+        # Google：搜尋商品名稱，第一頁有支援的購物網站商品頁就進去看（跟其他網站一起搜）
+        gfut = ex.submit(google_candidates, bridge, prod, on, log) if bridge is not None and on(shops.GOOGLE) else None
         done = [0]
         progress("searching", 0, len(futs))
 
@@ -175,6 +239,29 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
             if failed.get(name) not in ("login", "none", "error"):
                 log(t("site_found", site=name, n=len(found)))
             offers.extend(found)
+        cands = gfut.result() if gfut else []
+    have = {shops.url_key(o["url"]) for o in offers}
+    cands = [c for c in cands if shops.url_key(c[1]) not in have][:shops.GOOGLE_PAGES]
+    if cands:
+        progress("checking", 0, len(cands))
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            gf = [ex.submit(google_check, bridge, prod, site, url) for site, url in cands]
+            added = 0
+            for i, f in enumerate(gf):
+                try:
+                    o = f.result()
+                except Exception:
+                    o = None
+                progress("checking", i + 1, len(cands))
+                if o and shops.url_key(o["url"]) not in have:
+                    have.add(shops.url_key(o["url"]))
+                    offers.append(o)
+                    added += 1
+                    # 這個網站本來沒找到：Google 找到了，就不用再顯示「在瀏覽器搜尋」那列
+                    if failed.get(o["site"]) in ("unread", "empty", "nomatch"):
+                        failed.pop(o["site"], None)
+                        offers[:] = [x for x in offers if not (x["site"] == o["site"] and x.get("group") == "other")]
+        log(t("google_added", n=added))
     progress("organizing", len(futs), len(futs))
     for o in offers:
         o.pop("_score", None)
@@ -204,7 +291,7 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
                 summary = t("sum_orig_best", site=best["site"], d=f"{d:,.0f}")
         else:
             summary = t("sum_lowest", site=best["site"], p=f"{best['price']:,.0f}")
-    elif offers:
+    elif any(o.get("group") != "other" for o in offers):
         summary = t("sum_similar_only")
     else:
         summary = t("sum_none")

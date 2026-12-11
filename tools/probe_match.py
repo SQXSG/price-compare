@@ -15,16 +15,16 @@ for name, (fn, dom) in list(shops.SHOPS.items()):
         return r
     shops.SHOPS[name] = (wrap, dom)
 
-SEEDS = ["KINYO 讀卡機 KCR-220", "讀卡機 USB", "SanDisk 隨身碟 64GB", "羅技 滑鼠 無線", "舒潔 抽取式衛生紙", "素面 純棉 T恤", "Anker 行動電源 10000mAh"]
+SEEDS = ["手機支架", "象印 保溫瓶", "藍牙耳機", "飛利浦 電動牙刷", "洗衣精 補充包"]
 out = []
 for seed in SEEDS:
     origs = []
-    for site in ("PChome 24h", "露天拍賣"):
+    for site in ("PChome 24h",):
         try:
             r = shops.SHOPS[site][0](seed)
             r = [x for x in r if x.get("price")]
             if r:
-                origs.append(r[0])
+                origs.append(r[1] if len(r) > 1 else r[0])
         except Exception as e:
             print("seed search fail", site, seed, e)
     for o in origs:
@@ -44,6 +44,9 @@ for seed in SEEDS:
         for x in sorted(res["offers"], key=lambda x: (x.get("group") == "variant", x["site"])):
             print(f"   [{x['match']}] {x['site']} ${x.get('price')}  {x['title'][:60]}  | {x.get('note','')}")
         print("  沒結果：", res["link_reasons"])
-        out.append({"seed": seed, "orig": o, "queries": matcher.build_queries(prod)})
+        out.append({"seed": seed, "orig": o, "prod": {k: prod[k] for k in ("name", "price", "brand", "model")},
+                    "queries": matcher.build_queries(prod), "summary": res["summary"],
+                    "offers": [{k: x.get(k) for k in ("site", "title", "price", "match", "group", "note", "url", "unit_price", "unit_pct")}
+                               for x in res["offers"]], "reasons": res["link_reasons"]})
         time.sleep(1)
 json.dump({"cases": out, "rec": REC}, open("probe_data.json", "w", encoding="utf-8"), ensure_ascii=False)

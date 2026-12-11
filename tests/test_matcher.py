@@ -49,7 +49,7 @@ def cls(orig, title, price=None):
 
 def test_brand_first_queries():
     q = M.build_queries({"name": "【SanDisk 晟碟】Ultra Luxe USB 3.2 隨身碟 64GB", "brand": ""})
-    assert q[0] == "sandisk 隨身碟 64gb", q
+    assert q[0] == "usb 隨身碟" and q[1] == "sandisk 隨身碟 64gb", q
     # 賣場標語不是品牌
     for n in ["【3C驗證】ANKER安克MagGo超薄磁吸行動電源10000mAh A1664", "【MR3C】含稅公司貨 SanDisk Ultra Luxe 64GB SDDDC4 隨身碟"]:
         assert M.guess_brand({"name": n, "brand": ""}) in ("anker", "sandisk"), n
@@ -60,11 +60,11 @@ def test_brand_first_queries():
 
 def test_unbranded_queries_use_attributes():
     q = M.build_queries({"name": "素面 純棉 短袖 圓領 T恤 男 白色", "brand": ""})
-    assert q[0].startswith("純棉 素面") and "t恤" in q[0] and "白" in q[0], q
+    assert q[0] == "t恤" and q[1].startswith("純棉 素面") and "白" in q[1], q
     q = M.build_queries({"name": "中性筆 0.5mm 黑色 12支入", "brand": ""})
-    assert q[0] == "中性筆 黑 0.5mm", q
+    assert q[:2] == ["中性筆", "中性筆 黑 0.5mm"], q
     # 標題有型號或英文系列名，就算沒寫品牌也先用名稱搜
-    assert M.build_queries({"name": "M331 無線靜音滑鼠(黑)", "brand": ""})[0] == "m331 滑鼠"
+    assert M.build_queries({"name": "M331 無線靜音滑鼠(黑)", "brand": ""})[1] == "m331 滑鼠"
 
 
 def test_capacity_variants():
@@ -97,7 +97,7 @@ def test_split_queries_and_relations():
     p = {"name": "KINYO USB 3.2 Gen1 雙頭雙槽高速讀卡機 SD卡/TF卡/手機讀卡/行車紀錄器(KCR-220)", "brand": "", "price": 399}
     assert M.main_category(p["name"]) == {"cardreader"}
     q = M.build_queries(p)
-    assert q[:3] == ["kinyo kcr-220 讀卡機", "kcr-220", "kinyo 讀卡機"], q
+    assert q[:4] == ["usb 讀卡機", "kinyo kcr-220 讀卡機", "kcr-220", "kinyo 讀卡機"], q  # 核心詞先搜
     assert any("讀卡機" in x and "usb" in x for x in q), q
     s_, note, kind = cls(p, "KINYO KCR-220 USB3.2 雙頭讀卡機", 350)
     assert kind == "same" and s_ >= SAME and note.startswith("完全相同")

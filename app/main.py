@@ -71,6 +71,7 @@ class App:
         self.bridge = ext_bridge.Bridge(lambda: int(self.cfg["port"]), lambda: self.cfg.get("ext_tab_mode", "window"))
 
         root.title(f"{t('app_title')}  v{VERSION}")
+        self._set_icon()
         root.geometry("1000x640")
         root.minsize(760, 480)
         self._build()
@@ -152,9 +153,30 @@ class App:
         self.row_urls = {}
         self._sort_labels()
 
-        ttk.Label(self.root, text=t("dbl_click"), padding=(8, 2)).pack(fill="x")
+        # 表格下方：提示 + 「隱藏／顯示動作紀錄」。隱藏時表格變高，視窗大小不變
+        lb = ttk.Frame(self.root, padding=(8, 2))
+        lb.pack(fill="x")
+        ttk.Label(lb, text=t("dbl_click")).pack(side="left")
+        self.log_btn = ttk.Button(lb, command=self.toggle_log)
+        self.log_btn.pack(side="right")
         self.logbox = tk.Text(self.root, height=8, state="disabled", wrap="word")
-        self.logbox.pack(fill="x", padx=8, pady=(0, 8))
+        self._show_log(not self.cfg.get("log_hidden"))
+
+    def _show_log(self, show: bool):
+        if show:
+            self.logbox.pack(fill="x", padx=8, pady=(0, 8))
+        else:
+            self.logbox.pack_forget()
+        self.log_btn.configure(text=t("log_hide" if show else "log_show"))
+
+    def toggle_log(self):
+        # 先把目前的視窗大小固定下來，隱藏／顯示時只改變表格的高度
+        if self.root.state() == "normal":
+            self.root.geometry(f"{self.root.winfo_width()}x{self.root.winfo_height()}")
+        hidden = not self.cfg.get("log_hidden")
+        self.cfg["log_hidden"] = hidden
+        config.save(self.cfg)
+        self._show_log(not hidden)
 
     def log(self, msg: str):
         self.logbox.configure(state="normal")
@@ -179,7 +201,7 @@ class App:
         self.wait_title.configure(text=f"⏳ {t('wait_title')}　{t('wait_' + w['phase'])}…")
         parts = [t("wait_elapsed", s=int(time.time() - w["start"]))]
         if w["total"]:
-            parts.append(t("wait_sites", d=w["done"], n=w["total"]))
+            parts.append(t("wait_pages" if w["phase"] == "checking" else "wait_sites", d=w["done"], n=w["total"]))
         if w["phase"] == "searching":
             parts.append(t("wait_tip"))
         self.wait_detail.configure(text="　·　".join(parts))
@@ -295,7 +317,7 @@ class App:
 
     def _link_text(self, site):
         reason = getattr(self, "link_reasons", {}).get(site)
-        return t("link_" + reason) if reason in ("login", "none", "unread", "nomatch", "error") else t("search_in_browser")
+        return t("link_" + reason) if reason in ("login", "none", "unread", "nomatch", "error", "empty") else t("search_in_browser")
 
     def _diff(self, o):
         price, base = o.get("price"), self.base
@@ -357,7 +379,7 @@ class App:
         val = price if self.sort_key == "price" else self._unit_key
         out = []
         # 先列相同／相近的商品，再列「同品牌・不同容量」，各自依選的方式排序
-        for g in (0, 1, 2, 3):
+        for g in (0, 1, 2, 3, 4):
             part = [o for o in offers if self._group(o) == g]
             have = [o for o in part if val(o) is not None]
             none = [o for o in part if val(o) is None]  # 沒有價格的排在那一類最後
@@ -366,7 +388,7 @@ class App:
 
     @staticmethod
     def _group(o):
-        return {"variant": 1, "samebrand": 2, "samecat": 3}.get(o.get("group"), 0)
+        return {"variant": 1, "samebrand": 2, "samecat": 3, "other": 4}.get(o.get("group"), 0)
 
     def render_rows(self):
         fmt = lambda v: "" if v is None else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}"
@@ -420,6 +442,20 @@ class App:
         return {name for name, _g, default in shops.ALL_SITES if saved.get(name, default)}
 
     # ---------- 桌面捷徑 ----------
+    def _set_icon(self):
+        """視窗與工作列圖示（打包後從 exe 內的暫存資料夾讀）。"""
+        base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        try:
+            ico = os.path.join(base, "icon.ico")
+            if sys.platform == "win32" and os.path.exists(ico):
+                self.root.iconbitmap(default=ico)
+            png = os.path.join(base, "icon.png")
+            if os.path.exists(png):
+                self._icon_img = tk.PhotoImage(file=png)
+                self.root.iconphoto(True, self._icon_img)
+        except Exception:
+            pass
+
     def make_shortcut(self, parent=None):
         try:
             path = shortcut.create()
@@ -708,7 +744,7 @@ class App:
         sf = ttk.Frame(c)
         enabled = self.enabled_sites()
         srow = 0
-        for group, label in (("tw", t("sites_tw")), ("overseas", t("sites_overseas"))):
+        for group, label in (("tw", t("sites_tw")), ("overseas", t("sites_overseas")), ("extra", t("sites_extra"))):
             ttk.Label(sf, text=label, foreground="#305496").grid(row=srow, column=0, columnspan=5, sticky="w")
             srow += 1
             names = [n for n, g_, _d in shops.ALL_SITES if g_ == group]

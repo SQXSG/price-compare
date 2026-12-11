@@ -149,6 +149,8 @@ def norm(s: str) -> str:
 def model_codes(s: str) -> set:
     """含英文+數字、長度 ≥ 3 的字詞，例如 WH-1000XM5、A2084、RTX4060。去掉連字號比較。"""
     out = set()
+    # 標題最前面【…】裡的英數字多半是賣場名稱（例如【MR3C】），不是型號
+    s = re.sub(r"^\s*(?:[【\[][^】\]]{1,24}[】\]]\s*)+", " ", unicodedata.normalize("NFKC", s or ""))
     for t in LATIN_RE.findall(norm(s)):
         if (len(t) >= 3 and re.search(r"[a-z]", t) and re.search(r"\d", t)
                 and not SPEC_RE.fullmatch(t) and not NOT_MODEL.fullmatch(t)):
@@ -328,10 +330,11 @@ def _category_word(name: str) -> str:
     n = _FOR_RE.sub(" ", norm(name))
     mc = main_category(name)
     cw = [w for w, c, lv in _CAT_WORDS if c in mc and w in n]
+    cw.sort(key=lambda w: w.isascii())  # 台灣網站用中文種類名搜比較準（「行動電源」優先於「power bank」）
     return cw[0] if cw else ""
 
 
-MAX_QUERIES = 5
+MAX_QUERIES = 6
 # 功能、介面關鍵字：跟種類一起搜，找到標題寫法不同的同類商品（例如「usb 讀卡機」「sd卡 tf卡 讀卡機」）
 FEATURES = ["type-c", "usb-c", "usb", "lightning", "sd卡", "tf卡", "microsd", "cf卡", "雙頭", "雙槽", "多合一", "otg",
             "藍牙", "無線", "有線", "磁吸", "快充", "降噪", "電競", "機械式", "靜音", "折疊", "防水", "大容量", "迷你"]
@@ -345,6 +348,19 @@ def features(name: str) -> list:
     if "usb" in found and ("type-c" in found or "usb-c" in found):
         found.remove("usb")
     return found
+
+
+def core_query(name: str) -> str:
+    """最寬鬆的核心關鍵字（例如「usb 讀卡機」「隨身碟」）：名稱太詳細時有些網站會搜不到東西，先用核心詞搜一定有結果。"""
+    name = strip_tags(name)
+    cat = _category_word(name)
+    feats = features(name)
+    if cat:
+        return " ".join(feats[:1] + [cat])
+    if feats:
+        return feats[0]
+    words = clean_name(name).split()
+    return " ".join(words[:2])
 
 
 def build_queries(product: dict) -> list:
@@ -394,6 +410,10 @@ def build_queries(product: dict) -> list:
     for q in old:
         if q not in qs:
             qs.append(q)
+    # 核心詞放最前面：先確定搜得到東西，再用比較詳細的關鍵字找同一款
+    core = core_query(name)
+    if core:
+        qs = [core] + [q for q in qs if q != core]
     return qs[:MAX_QUERIES]
 
 
@@ -458,7 +478,7 @@ def classify(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str, 
         # 同品牌、同種類，只差容量：另外分一類列出來，分數放在相同商品後面
         kind = ("variant_cap" if info["cap"] else "variant") + ("" if info["brand"] else "_nb")
         return round(min(info["base"], 0.69) * 0.95, 3), note, kind
-    if s < 0.45 and (info.get("samebrand") or info.get("samecat")):
+    if s < 0.45 and (info.get("samebrand") or info.get("samecat")) and not info.get("low_price"):
         # 同品牌別的型號（KINYO KCR-213）、同種類別的品牌（創見讀卡機）：另外分一類列出來參考
         return 0.45, note, "samebrand" if info.get("samebrand") else "samecat"
     return s, note, "same"
@@ -586,7 +606,7 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         rel = t("rel_same", s="、".join(t("rel_" + x) for x in same_parts))
     if rel:
         notes.insert(0, rel)
-    info = {"rel": rel}
+    info = {"rel": rel, "low_price": low_price}
     if o_cat and c_cat and o_cat & c_cat and not acc_hit and not model_hit:
         if forms and brand_hit:
             info["samebrand"] = True    # 同品牌、同種類、別的型號
