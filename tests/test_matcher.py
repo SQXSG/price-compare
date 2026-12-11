@@ -143,6 +143,7 @@ def test_probe_1211_b():
     assert M.model_codes(o["name"]) == {"27b36xe"}
     assert M.classify(o, "PHILIPS 飛利浦 27M2N2500NF 27型IPS 2K 144Hz電競螢幕", 3888)[0] < 0.45
     assert M.classify(o, "AOC 27B36XE 27型 IPS FHD 144Hz 電競螢幕(0.5ms/HDMI)", 2677)[0] >= 0.7
+    assert M.main_category("台灣製 27吋 抗藍光液晶螢幕護目鏡 NEW系列") == {"screen_filter"}
     # 咖啡豆 225g x4包 vs 單包；「咖啡」不是顏色；濾掛式不是咖啡豆
     o = {"name": "冠軍監修(甘醇橙香/蜜柑堅果/醇香果調)咖啡豆(225g/包)x4包", "price": 799, "brand": ""}
     s, n, k = M.classify(o, "冠軍監修(蜜柑堅果/甘醇橙香/醇香果調)咖啡豆 225g/包", 288)
@@ -157,6 +158,38 @@ def test_probe_1211_b():
     assert M.classify(o, "【佐竹產業】日本製 一體成型濃州正宗作 不鏽鋼三德廚刀 17cm 三德刀/菜刀", 800)[0] < 0.7
     # 行動電源只寫 10000 也算 10000mAh
     assert M.specs("自帶線行動電源 10000 口袋版") == {"mah": {10000.0}}
+
+
+
+def test_v138_domain():
+    # 螢幕：刷新率、解析度不同就不是同一類；只差尺寸算相近；「144」「27型」是省略的單位
+    o = {"name": "27B36XE 電腦螢幕 27吋 144Hz FHD 0.5ms IPS 護眼螢幕", "price": 2788, "brand": ""}
+    assert M.specs("AOC 24B36XE 24型 144 FHD 電競螢幕") == {"吋": {24.0}, "hz": {144.0}}
+    assert M.classify(o, "AOC 27G4 27型 180Hz FHD 電競螢幕", 3990)[0] < 0.45
+    assert M.classify(o, "PHILIPS 27M2N2500NF 27型 2K 144Hz 電競螢幕", 3888)[0] < 0.45
+    a = M.classify(o, "ASUS VG279 27吋 144 FHD IPS 電競螢幕", 3500)[0]
+    b, note, _ = M.classify(o, "AOC 24B36XE 24型 144 FHD 電競螢幕", 2288)
+    assert 0.45 <= b < a < 0.7 and "尺寸不同" in note
+    assert M.build_queries(o)[:2] == ["144hz fhd 螢幕", "27吋 144hz fhd 螢幕"]
+    # 刀具：刀型分開；長度差一點算相近；產地、材質；系列名不搜
+    k = {"name": "【佐竹產業】日本製 一體成型 PISCES不鏽鋼三德廚刀 17cm 三德刀/菜刀", "price": 599, "brand": ""}
+    assert M.classify(k, "中式菜刀 不鏽鋼 日本製", 500)[0] < 0.2
+    assert "長度不同" in M.classify(k, "【佐竹產業】日本製 一體成型 PISCES不鏽鋼三德廚刀 18cm", 650)[1]
+    assert "產地不同" in M.classify(k, "德國 不鏽鋼 三德刀 17cm", 1200)[1]
+    qs = M.build_queries({"name": "【佐竹產業】日本製 濃州正宗作大馬士革鋼三德廚刀 17cm", "brand": ""})
+    assert not any("正宗" in q for q in qs) and "日本 大馬士革鋼 三德廚刀 17cm" in qs
+    # 咖啡豆：品牌、產地、烘焙度、風味
+    c = {"name": "Starbucks 衣索比亞 耶加雪菲 淺焙 咖啡豆 250g 花香 柑橘", "price": 450, "brand": ""}
+    qs = M.build_queries(c)
+    assert "starbucks 耶加雪菲 淺焙 咖啡豆" in qs and "耶加雪菲 花香 柑橘 咖啡豆" in qs
+    n = M.classify(c, "星巴克 哥倫比亞 中焙 咖啡豆 250g", 400)[1]
+    assert "產地不同" in n and "烘焙度不同" in n
+    # 複合詞不拆開
+    assert M.fix_compounds("咖啡 推薦", "全自動義式咖啡機") == "義式咖啡機 推薦"
+    assert M.build_queries({"name": "強力 馬桶塞 加長", "brand": ""})[0] == "馬桶塞"
+    assert M.main_category("全自動義式咖啡機") == {"coffee_machine"}
+    # 行動電源：10000 = 10000mAh
+    assert "10000mah 行動電源" in M.build_queries({"name": "自帶線行動電源 10000 口袋版", "brand": ""})
 
 
 if __name__ == "__main__":

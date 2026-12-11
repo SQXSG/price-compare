@@ -15,7 +15,7 @@ for name, (fn, dom) in list(shops.SHOPS.items()):
         return r
     shops.SHOPS[name] = (wrap, dom)
 
-SEEDS = ["菜刀", "小米 行動電源", "慢跑鞋 男", "咖啡豆", "27吋 螢幕"]
+SEEDS = ["菜刀", "小米 行動電源", "慢跑鞋 男", "咖啡豆", "27吋 螢幕", "咖啡機", "馬桶塞"]
 out = []
 for seed in SEEDS:
     origs = []
@@ -51,4 +51,3 @@ for seed in SEEDS:
                                for x in res["offers"]], "reasons": res["link_reasons"]})
         time.sleep(1)
 json.dump({"cases": out, "rec": REC}, open("probe_data.json", "w", encoding="utf-8"), ensure_ascii=False)
-# fix check

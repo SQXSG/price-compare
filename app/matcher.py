@@ -37,6 +37,7 @@ CATEGORIES = [
     # (種類, 等級, 關鍵字)
     ("case", "A", ["保護殼", "手機殼", "保護套", "皮套", "防摔殼", "case", "cover"]),
     ("protector", "A", ["保護貼", "玻璃貼", "保護膜", "螢幕貼", "鏡頭貼", "貼膜"]),
+    ("screen_filter", "A", ["螢幕護目鏡", "護目鏡", "防窺片", "防窺膜", "抗藍光片", "濾藍光片"]),
     ("strap", "A", ["錶帶", "腕帶", "掛繩", "手機繩", "strap"]),
     ("bag", "A", ["收納包", "收納盒", "收納袋", "保護包", "攜行包", "電腦包", "包包"]),
     ("keycap", "A", ["鍵帽", "keycap"]),
@@ -85,10 +86,10 @@ CATEGORIES = [
     # 刀具：三德刀、菜切刀、水果刀是不同的刀；只寫「菜刀」「廚刀」的是 C 類（有寫哪一種刀時以那個為準）
     ("santoku", "B", ["三德廚刀", "三德刀", "三德"]),
     ("nakiri", "B", ["菜切廚刀", "菜切刀", "菜切"]),
-    ("chef_knife", "B", ["主廚刀", "牛刀"]),
+    ("chef_knife", "B", ["主廚刀", "牛刀", "廚師刀"]),
     ("fruit_knife", "B", ["水果刀", "蔬果刀", "削皮刀"]),
     ("bread_knife", "B", ["麵包刀"]),
-    ("cleaver", "B", ["剁刀", "骨刀", "片刀", "中華刀"]),
+    ("cleaver", "B", ["中式菜刀", "中華菜刀", "中華刀", "剁刀", "骨刀", "片刀", "文武刀"]),
     ("knife_set", "B", ["刀具組", "刀組", "刀具套組"]),
     ("knife", "C", ["菜刀", "廚刀", "料理刀", "萬用刀"]),
     ("toothbrush_head", "A", ["刷頭", "替換刷頭"]),
@@ -108,7 +109,10 @@ CATEGORIES = [
     ("fan", "B", ["電風扇", "循環扇", "立扇", "吊扇"]),
     ("vacuum", "B", ["吸塵器", "掃地機"]),
     ("air", "B", ["空氣清淨機", "除濕機", "加濕器", "清淨機"]),
-    ("kitchen", "B", ["電鍋", "氣炸鍋", "微波爐", "烤箱", "電子鍋", "咖啡機", "果汁機", "快煮壺", "熱水瓶"]),
+    ("coffee_machine", "B", ["膠囊咖啡機", "義式咖啡機", "美式咖啡機", "咖啡機", "磨豆機"]),
+    ("kitchen", "B", ["電鍋", "氣炸鍋", "微波爐", "烤箱", "電子鍋", "果汁機", "快煮壺", "熱水瓶"]),
+    ("plunger", "B", ["馬桶塞", "通馬桶器", "疏通器"]),
+    ("toilet_brush", "B", ["馬桶刷"]),
     ("cable", "C", ["充電線", "傳輸線", "快充線", "數據線", "資料線", "編織線", "連接線", "訊號線", "線材", "lightning線",
                     "type-c線", "usb線", "cable"]),
 ]
@@ -150,6 +154,9 @@ BRAND_ALIASES = {
     "anker": "安克", "baseus": "倍思", "ugreen": "綠聯", "razer": "雷蛇", "zojirushi": "象印", "tiger": "虎牌",
     "thermos": "膳魔師", "nike": "耐吉", "adidas": "愛迪達", "muji": "無印良品", "pilot": "百樂", "zebra": "斑馬",
     "pentel": "飛龍", "tombow": "蜻蜓", "kokuyo": "國譽", "kleenex": "舒潔",
+    "starbucks": "星巴克", "louisa": "路易莎", "nespresso": "雀巢", "nescafe": "雀巢", "mr.brown": "伯朗",
+    "zwilling": "雙人牌", "wmf": "福騰寶", "kai": "貝印", "global": "具良治", "delonghi": "迪朗奇", "aoc": "艾德蒙",
+    "viewsonic": "優派", "benq": "明基", "gigabyte": "技嘉",
 }
 
 
@@ -203,8 +210,18 @@ def specs(s: str) -> dict:
     # 「1.6kgx6」「500ml*24」的 x6 是幾入（箱購 6 包 vs 3 包不是同一個商品）
     for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆|包|袋|盒|罐|瓶)\s*[x*×]\s*(\d{1,3})(?!\d)", n):
         d.setdefault("入", set()).add(float(v))
+    cats = categories(s)
+    # 螢幕：「27型」是 27 吋；只寫「144」是 144Hz（賣家的默契省略）
+    if "monitor" in cats or "tv" in cats:
+        for v in re.findall(r"(?<![\d.])(\d{2}(?:\.\d)?)\s*(?:型|inch|\")", n):
+            d.setdefault("吋", set()).add(float(v))
+        if "hz" not in d:
+            hz = {float(v) for v in re.findall(r"(?<![\d.])(\d{2,3})(?![\d.]|\s*(?:吋|寸|型|cm|mm|w|元|%|hz|ms))", n)
+                  if int(v) in MONITOR_HZ and int(v) not in d.get("吋", set())}
+            if hz:
+                d["hz"] = hz
     # 行動電源只寫「10000」沒寫 mAh
-    if "mah" not in d and "powerbank" in categories(s):
+    if "mah" not in d and "powerbank" in cats:
         caps = {float(v) for v in re.findall(r"(?<![\d.])(\d{4,5})(?![\d.]|\s*(?:w|元|mah|ma\b))", n) if 2000 <= int(v) <= 50000}
         if caps:
             d["mah"] = caps
@@ -279,6 +296,70 @@ def styles(s: str) -> list:
     return [{w for w in g if w in n} for g in STYLE_GROUPS]
 
 
+# ---------- 各種商品大家在意的地方（螢幕、咖啡豆、刀具）----------
+MONITOR_HZ = {60, 75, 100, 120, 144, 160, 165, 170, 175, 180, 200, 240, 280, 360, 480, 500, 540}
+
+
+def resolution(s: str) -> str:
+    """螢幕解析度：hd / fhd / qhd（2K）/ uhd（4K）/ 5k / 8k"""
+    n = norm(s).replace(" ", "")
+    for key, pat in (("8k", r"8k|4320p"), ("5k", r"5k(?!m)"), ("uhd", r"4k|uhd|2160p|3840x2160"),
+                     ("qhd", r"2k|qhd|1440p|2560x1440|3440x1440"), ("fhd", r"fhd|fullhd|1080p|1920x1080"),
+                     ("hd", r"(?<![a-z])hd(?![a-z])|720p")):
+        if re.search(pat, n):
+            return key
+    return ""
+
+
+RES_NAMES = {"hd": "HD", "fhd": "FHD", "qhd": "2K", "uhd": "4K", "5k": "5K", "8k": "8K"}
+ORIGINS = ["衣索比亞", "耶加雪菲", "西達摩", "古吉", "哥倫比亞", "巴西", "瓜地馬拉", "肯亞", "曼特寧", "蘇門答臘", "印尼",
+           "牙買加", "藍山", "哥斯大黎加", "巴拿馬", "薩爾瓦多", "宏都拉斯", "尼加拉瓜", "秘魯", "盧安達", "蒲隆地",
+           "葉門", "夏威夷", "可娜", "雲南", "阿里山", "日本", "德國", "瑞士", "法國", "義大利", "台灣", "美國", "韓國",
+           "中國", "越南", "泰國", "西班牙", "英國"]
+ROASTS = [("light", ["極淺焙", "淺焙", "淺烘", "淺度烘焙", "淺烘焙"]), ("medium_light", ["中淺焙", "中淺烘"]),
+          ("medium_dark", ["中深焙", "中深烘"]), ("medium", ["中焙", "中烘", "中度烘焙", "中烘焙"]),
+          ("dark", ["深焙", "深烘", "重焙", "重烘", "深度烘焙", "深烘焙"])]
+FLAVORS = ["花香", "果香", "橙香", "柑橘香", "莓果", "柑橘", "檸檬", "蜜桃", "熱帶水果", "堅果", "巧克力", "可可", "焦糖", "蜂蜜", "黑糖",
+           "酒香", "茶感", "奶油", "香料", "煙燻", "甜感", "低酸", "高酸", "醇厚"]
+COFFEE = {"coffee_beans", "drip_coffee", "coffee_capsule", "instant_coffee"}
+KNIVES = {"santoku", "nakiri", "chef_knife", "fruit_knife", "bread_knife", "cleaver", "knife_set", "knife"}
+# 搜尋時不加的字：刀具的系列名（濃州正宗作、孫六作、XX續作）對找同類商品沒有幫助
+SEARCH_NOISE = re.compile(r"[\u4e00-\u9fff]{0,3}(?:正宗作|正宗|孫六作|續作)")
+
+
+def origins(s: str) -> set:
+    n = norm(s)
+    found = {o for o in ORIGINS if o in n}
+    if "耶加雪菲" in found or "西達摩" in found or "古吉" in found:
+        found.add("衣索比亞")
+    if "曼特寧" in found or "蘇門答臘" in found:
+        found.add("印尼")
+    if "藍山" in found:
+        found.add("牙買加")
+    return found
+
+
+def roast(s: str) -> str:
+    n = norm(s)
+    return next((k for k, ws in ROASTS if any(w in n for w in ws)), "")
+
+
+# 不能拆開搜尋的詞（「咖啡機」不能只搜「咖啡」，「馬桶塞」不能只搜「馬桶」）
+COMPOUNDS = sorted({w for _c, _lv, ws in CATEGORIES for w in ws if not w.isascii() and len(w) >= 3} |
+                   {"手機支架", "咖啡機", "咖啡豆", "馬桶塞", "馬桶刷", "牙刷架", "電動牙刷", "行動電源"}, key=len, reverse=True)
+
+
+def fix_compounds(q: str, name: str) -> str:
+    """搜尋字裡的詞如果是標題中某個複合詞的一部分（例如「咖啡」之於「咖啡機」），換成完整的詞。"""
+    n = norm(name)
+    words = q.split()
+    out = []
+    for w in words:
+        full = next((c for c in COMPOUNDS if w != c and w in c and c in n and c not in q), None)
+        out.append(full or w)
+    return " ".join(dict.fromkeys(out))
+
+
 # 耳機的配戴方式：頸掛式、耳掛式、頭戴式和入耳式是不同的商品（頸掛「入耳式」還是頸掛式）
 WEAR_STYLES = [
     ("open", ["骨傳導", "氣傳導", "開放式"]),
@@ -326,6 +407,9 @@ KNOWN_BRANDS = [
     "華為", "安克", "倍思", "綠聯", "羅技", "雷蛇", "戴森", "特福", "象印", "虎牌", "膳魔師", "耐吉", "愛迪達",
     "無印良品", "百樂", "三菱", "斑馬", "飛龍", "蜻蜓", "國譽", "舒潔", "五月花", "春風", "可麗舒", "任天堂",
     "耐嘉", "聲寶", "大同", "歌林", "奇美", "禾聯", "群加", "登昌恆", "伽利略", "廣穎", "宇瞻",
+    "starbucks", "ucc", "louisa", "nespresso", "nescafe", "lavazza", "illy", "星巴克", "路易莎", "伯朗", "西雅圖", "金車",
+    "zwilling", "wmf", "kai", "global", "雙人牌", "貝印", "佐竹", "藤次郎", "delonghi", "迪朗奇", "aoc", "viewsonic",
+    "benq", "gigabyte", "優派", "明基", "技嘉",
 ]
 
 
@@ -430,6 +514,36 @@ def core_query(name: str) -> str:
     return " ".join(words[:2])
 
 
+def domain_queries(name: str, brand: str) -> list:
+    """大家搜這類商品時在意的組合：
+    螢幕：尺寸＋刷新率＋解析度；咖啡豆：品牌＋產地＋烘焙度、產地＋風味；刀具：產地＋材質＋刀型＋長度"""
+    cats = main_category(name)
+    cat = _category_word(name)
+    sp = specs(name)
+    b = norm(brand).split(" ")[0] if brand else ""
+    out = []
+    if "monitor" in cats:
+        hz = f"{int(max(sp['hz']))}hz" if sp.get("hz") else ""
+        res = RES_NAMES.get(resolution(name), "").lower()
+        size = f"{min(sp['吋']):g}吋" if sp.get("吋") else ""
+        out += [" ".join(x for x in (size, hz, res, "螢幕") if x), " ".join(x for x in (hz, res, "螢幕") if x)]
+    elif cats & COFFEE:
+        n = norm(name)
+        org = sorted(origins(name), key=lambda o: (n.find(o) < 0, -len(o)))[:2]
+        rs = next((w for k, ws in ROASTS if k == roast(name) for w in ws if w in n), "")
+        fl = [f for f in FLAVORS if f in n][:2]
+        out += [" ".join(x for x in [b] + org[:1] + [rs, cat] if x), " ".join(x for x in org[:1] + fl + [cat] if x)]
+    elif "powerbank" in cats and sp.get("mah"):
+        out += [" ".join(x for x in (b, f"{int(max(sp['mah']))}mah", cat) if x)]
+    elif cats & KNIVES:
+        n = norm(name)
+        org = [o for o in ORIGINS if o in n][:1]
+        mat = sorted(materials(name), key=n.find)[:1]
+        cm = f"{min(sp['cm']):g}cm" if sp.get("cm") else ""
+        out += [" ".join(x for x in org + mat + [cat, cm] if x), " ".join(x for x in org + [cat] if x)]
+    return [q for q in dict.fromkeys(out) if q and q != cat and len(q.split()) >= 2]
+
+
 def build_queries(product: dict) -> list:
     """把標題拆成幾組關鍵字分開搜尋（最精準的放前面），找到寫法不一樣的同款或同類商品：
     有品牌：①品牌＋型號＋種類 ②只用型號 ③品牌＋種類＋主要規格 ④種類＋功能（例如「usb 讀卡機」）⑤商品名稱
@@ -479,9 +593,21 @@ def build_queries(product: dict) -> list:
             qs.append(q)
     # 核心詞放最前面：先確定搜得到東西，再用比較詳細的關鍵字找同一款
     core = core_query(name)
+    dom = domain_queries(name, brand)
+    if dom:
+        # 螢幕、咖啡豆、刀具：用大家在意的組合當核心（例如「27吋 144hz fhd 螢幕」）
+        core = dom[-1] if "monitor" in main_category(name) else core
+        qs = dom + [q for q in qs if q not in dom]
     if core:
         qs = [core] + [q for q in qs if q != core]
-    return qs[:MAX_QUERIES]
+    # 刀具的系列名（濃州正宗作）不搜；「咖啡」「馬桶」這類不能單獨搜，接回完整的詞
+    out = []
+    for q in qs:
+        q = re.sub(r"\s+", " ", SEARCH_NOISE.sub(" ", q)).strip()
+        q = fix_compounds(q, name)
+        if q and q not in out:
+            out.append(q)
+    return out[:MAX_QUERIES]
 
 
 def strip_tags(name: str) -> str:
@@ -628,6 +754,43 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         notes.append(t("n_version"))
 
     os_, cs = specs(o_name), specs(cand_title)
+    o_cat0, c_cat0 = main_category(o_name), main_category(cand_title)
+    both = o_cat0 & c_cat0
+    near = []  # 不算「不同規格」，但最多只算「相近」的差異（螢幕尺寸、刀長差一點）
+    mon_match = False
+    if both & {"monitor"}:
+        # 刷新率、解析度都寫了而且一樣：就算型號不同也是「相近」的螢幕
+        mon_match = bool(resolution(o_name) and resolution(o_name) == resolution(cand_title) and
+                         os_.get("hz") and cs.get("hz") and os_["hz"] & cs["hz"])
+        # 螢幕：刷新率和解析度一樣才算同一類；尺寸不同算相近
+        orr, crr = resolution(o_name), resolution(cand_title)
+        if orr and crr and orr != crr:
+            s *= 0.4
+            notes.append(t("n_resolution", s=RES_NAMES[crr]))
+        for u in ("吋", "寸"):
+            if u in os_ and u in cs and not (os_[u] & cs[u]):
+                near.append(t("n_size", s="/".join(_fmt_spec(v, "吋") for v in sorted(cs[u]))))
+            os_.pop(u, None); cs.pop(u, None)
+        if "hz" in os_ and "hz" in cs and not (os_["hz"] & cs["hz"]):
+            s *= 0.4
+            notes.append(t("n_hz", s="/".join(f"{v:g}Hz" for v in sorted(cs["hz"]))))
+        os_.pop("hz", None); cs.pop("hz", None)
+    if both & KNIVES:
+        # 刀長差 3cm 以內算相近（17cm 和 18cm 的三德刀）
+        if "cm" in os_ and "cm" in cs and not (os_["cm"] & cs["cm"]):
+            if min(abs(a - b) for a in os_["cm"] for b in cs["cm"]) <= 3:
+                near.append(t("n_length", s="/".join(_fmt_spec(v, "cm") for v in sorted(cs["cm"]))))
+                os_.pop("cm"); cs.pop("cm")
+    if both & (KNIVES | COFFEE):
+        oo, co = origins(o_name), origins(cand_title)
+        if oo and co and not (oo & co):
+            s *= 0.6
+            notes.append(t("n_origin", s="、".join(sorted(co))))
+    if both & COFFEE:
+        ro, rc = roast(o_name), roast(cand_title)
+        if ro and rc and ro != rc:
+            s *= 0.7
+            notes.append(t("n_roast"))
     # 一邊寫「225g x4包」、另一邊只寫「225g/包」：另一邊是 1 包
     for a_, b_ in ((os_, cs), (cs, os_)):
         if "入" in a_ and "入" not in b_ and (a_.keys() & b_.keys() & {"g", "ml"}):
@@ -639,6 +802,7 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         cap = all(u in CAPACITY_UNITS for u in diff)
         notes.append(t("n_capacity" if cap else "n_spec", s="、".join(
             "/".join(_fmt_spec(v, u) for v in sorted(cs[u])) for u in diff)))
+    notes.extend(near)
 
     # 原商品標題裡的英文系列名（例如 PISCES、LAUNCH）對方沒有：最多算「相近」
     series = {w for w in re.findall(r"(?<![a-z0-9])[a-z]{4,}(?![a-z0-9])", on)
@@ -676,6 +840,10 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     other_brand = find_brand(cand_title)
     if model_hit and (brand_hit or not forms or not other_brand) and not notes and (not o_cat or o_cat & c_cat):
         s = max(s, 0.75)
+    if mon_match and not (forms and not brand_hit) and not cat_diff and not acc_hit:
+        s = max(s, 0.5 if near else 0.6)  # 同尺寸排在前面
+    if near or (mon_match and not model_hit):
+        s = min(s, 0.69)
     # 備註開頭寫出「哪些地方相同」：完全相同 / 品牌相同、型號相同、種類相同、容量相同…
     same_parts = []
     if brand_hit:
@@ -687,6 +855,8 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     shared = [u for u in os_ if u in cs]
     if shared and not diff:
         same_parts.append("capacity" if all(u in CAPACITY_UNITS for u in shared) else "spec")
+    if mon_match and "spec" not in same_parts:
+        same_parts.append("spec")
     if o_col and c_col and o_col & c_col:
         same_parts.append("color")
     if om and cm and om & cm:
