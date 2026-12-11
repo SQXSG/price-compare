@@ -120,6 +120,12 @@ def test_probe_1211():
     assert M.guess_brand({"name": "USB 讀卡機"}) == "" and M.guess_brand({"name": "W280NB PRO 藍牙耳機"}) == ""
     # 沒有種類時不要用「line friends」當核心詞
     assert M.core_query("LINE FRIENDS 莎莉限定聯名音波電動牙刷 HX2482") == "電動牙刷"
+    # 箱購 1.6kgx6 和 1.6kgX3包 數量不同，不是相同商品
+    p = {"name": "含熊寶貝馨香精華超濃縮洗衣精補充包_箱購1.6kgx6(多款任選)", "price": 479, "brand": ""}
+    assert M.classify(p, "含熊寶貝馨香精華超濃縮洗衣精補充包_1.6kgX3包(7款任選)", 255)[2].startswith("variant")
+    # 電動牙刷架不是電動牙刷
+    q = {"name": "LINE FRIENDS 莎莉限定聯名音波電動牙刷 HX2482", "price": 2890, "brand": ""}
+    assert M.classify(q, "新款智能殺菌烘乾電動牙刷架無痕壁掛式", 957)[0] < 0.2
 
 
 if __name__ == "__main__":

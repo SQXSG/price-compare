@@ -97,7 +97,10 @@ def ext_searcher(bridge, site, tpl, domain):
     return fn
 
 
-def _related(prod, title, s) -> bool:
+def _related(prod, title, s, price=None) -> bool:
+    # 價格差太多（不到 3 成或超過 3 倍）的多半是別的東西或套組，不列
+    if price and prod.get("price") and not (prod["price"] * 0.3 <= price <= prod["price"] * 3):
+        return False
     oc, cc = matcher.main_category(prod["name"]), matcher.main_category(title)
     if oc:
         return bool(oc & cc)
@@ -133,7 +136,7 @@ def _search_site(name, fn, queries, prod, log, failed, ext=False):
             if s < SIMILAR:
                 # 不相符的也先記下來：整個網站都沒有相符的商品時，列出最接近的幾筆讓使用者參考。
                 # 只留同一種類的東西（搜「LINE FRIENDS 電動牙刷」搜到的電腦包、玩偶不列）
-                if not _related(prod, it["title"], s):
+                if not _related(prod, it["title"], s, it.get("price")):
                     continue
                 if it["url"] not in others or others[it["url"]]["_score"] < s:
                     others[it["url"]] = {**it, "_score": s, "note": note, "match": t("other_result"), "group": "other",

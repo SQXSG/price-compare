@@ -78,6 +78,7 @@ CATEGORIES = [
     # 日用品
     ("bottle", "B", ["保溫瓶", "保溫杯", "保溫壺", "保冷壺", "燜燒罐", "水壺", "水瓶", "隨行杯", "保冰杯"]),
     ("toothbrush_head", "A", ["刷頭", "替換刷頭"]),
+    ("toothbrush_holder", "A", ["電動牙刷架", "牙刷架", "牙刷座", "牙刷收納", "牙刷消毒"]),
     ("toothbrush", "B", ["電動牙刷", "音波牙刷", "聲波牙刷", "牙刷"]),
     ("toothpaste", "B", ["牙膏"]),
     ("detergent", "B", ["洗衣精", "洗衣液", "洗衣凝露", "濃縮洗衣精"]),
@@ -185,6 +186,9 @@ def specs(s: str) -> dict:
     n = norm(re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), raw))
     for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
+    # 「1.6kgx6」「500ml*24」的 x6 是幾入（箱購 6 包 vs 3 包不是同一個商品）
+    for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆)\s*[x*×]\s*(\d{1,3})(?!\d)", n):
+        d.setdefault("入", set()).add(float(v))
     # 儲存裝置的「64G」是 64GB，不是 64 公克
     if "g" in d and (d.keys() & {"gb", "tb"} or categories(s).keys() & {"storage", "phone", "tablet", "laptop"}):
         caps = {v for v in d["g"] if v >= 1 and (int(v) & (int(v) - 1)) == 0 and v == int(v)}
