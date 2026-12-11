@@ -153,9 +153,30 @@ class App:
         self.row_urls = {}
         self._sort_labels()
 
-        ttk.Label(self.root, text=t("dbl_click"), padding=(8, 2)).pack(fill="x")
+        # 表格下方：提示 + 「隱藏／顯示動作紀錄」。隱藏時表格變高，視窗大小不變
+        lb = ttk.Frame(self.root, padding=(8, 2))
+        lb.pack(fill="x")
+        ttk.Label(lb, text=t("dbl_click")).pack(side="left")
+        self.log_btn = ttk.Button(lb, command=self.toggle_log)
+        self.log_btn.pack(side="right")
         self.logbox = tk.Text(self.root, height=8, state="disabled", wrap="word")
-        self.logbox.pack(fill="x", padx=8, pady=(0, 8))
+        self._show_log(not self.cfg.get("log_hidden"))
+
+    def _show_log(self, show: bool):
+        if show:
+            self.logbox.pack(fill="x", padx=8, pady=(0, 8))
+        else:
+            self.logbox.pack_forget()
+        self.log_btn.configure(text=t("log_hide" if show else "log_show"))
+
+    def toggle_log(self):
+        # 先把目前的視窗大小固定下來，隱藏／顯示時只改變表格的高度
+        if self.root.state() == "normal":
+            self.root.geometry(f"{self.root.winfo_width()}x{self.root.winfo_height()}")
+        hidden = not self.cfg.get("log_hidden")
+        self.cfg["log_hidden"] = hidden
+        config.save(self.cfg)
+        self._show_log(not hidden)
 
     def log(self, msg: str):
         self.logbox.configure(state="normal")
@@ -180,7 +201,7 @@ class App:
         self.wait_title.configure(text=f"⏳ {t('wait_title')}　{t('wait_' + w['phase'])}…")
         parts = [t("wait_elapsed", s=int(time.time() - w["start"]))]
         if w["total"]:
-            parts.append(t("wait_sites", d=w["done"], n=w["total"]))
+            parts.append(t("wait_pages" if w["phase"] == "checking" else "wait_sites", d=w["done"], n=w["total"]))
         if w["phase"] == "searching":
             parts.append(t("wait_tip"))
         self.wait_detail.configure(text="　·　".join(parts))
@@ -723,7 +744,7 @@ class App:
         sf = ttk.Frame(c)
         enabled = self.enabled_sites()
         srow = 0
-        for group, label in (("tw", t("sites_tw")), ("overseas", t("sites_overseas"))):
+        for group, label in (("tw", t("sites_tw")), ("overseas", t("sites_overseas")), ("extra", t("sites_extra"))):
             ttk.Label(sf, text=label, foreground="#305496").grid(row=srow, column=0, columnspan=5, sticky="w")
             srow += 1
             names = [n for n, g_, _d in shops.ALL_SITES if g_ == group]

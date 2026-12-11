@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.5.6",
+  "version": "1.5.7",
   "description": "__MSG_extDesc__",
   "permissions": [
     "activeTab",
@@ -19,7 +19,10 @@
     "https://*.friday.tw/*",
     "https://*.etmall.com.tw/*",
     "https://*.taobao.com/*",
-    "https://*.tmall.com/*"
+    "https://*.tmall.com/*",
+    "https://www.google.com/*",
+    "https://www.google.com.tw/*",
+    "https://consent.google.com/*"
   ],
   "background": {
     "service_worker": "background.js"

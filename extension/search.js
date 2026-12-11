@@ -58,7 +58,7 @@ async function startLoop(wakeTabId) {
         await windowTask(task);
       } else if (task) {
         last = Date.now();
-        const p = runTask(task).finally(() => { running.delete(p); last = Date.now(); });
+        const p = (task.type === "page" ? runPage(task) : runTask(task)).finally(() => { running.delete(p); last = Date.now(); });
         running.add(p);
       } else {
         // 搜尋都做完了：馬上關掉搜尋視窗（不用等待命結束）
@@ -182,9 +182,110 @@ async function runTask(task) {
   try { await api("/result", result); } catch (e) { /* 程式已關閉 */ }
 }
 
+// 打開 Google 搜尋找到的商品頁，等載入完成後讀出名稱、價格、商品資料，交給程式再比對一次
+async function runPage(task) {
+  let tabId = null, keep = false;
+  let result = { id: task.id, status: "none", items: [] };
+  try {
+    tabId = await openTab(task.url, task.mode);
+    const start = Date.now();
+    let checking = 0, readyAt = 0;
+    while (Date.now() - start < LOAD_TIMEOUT + (checking ? 8000 : 0)) {
+      await sleep(1000);
+      let r;
+      try {
+        [{ result: r }] = await chrome.scripting.executeScript({ target: { tabId }, func: readProduct });
+      } catch (e) { continue; } // 還在載入
+      if (r.status === "checking") {
+        checking = checking || Date.now();
+        if (Date.now() - checking < 8000) continue;
+        r = { status: "login" };
+      }
+      if (r.status === "login") {
+        result = { id: task.id, status: "login", items: [] };
+        keep = true;
+        await showTab(tabId);
+        break;
+      }
+      if (!r.ready) continue;
+      readyAt = readyAt || Date.now();
+      result = { id: task.id, status: "ok", items: [], page: r.page };
+      // 價格常常是載入後才出現：有名稱和價格就好，否則載入完成後最多再等 4 秒
+      if ((r.page.hint.name && r.page.hint.price) || Date.now() - readyAt > 4000) break;
+    }
+  } catch (e) {
+    console.warn(e);
+  }
+  if (tabId && !keep) chrome.tabs.remove(tabId).catch(() => {});
+  try { await api("/result", result); } catch (e) { /* 程式已關閉 */ }
+}
+
+// 在商品頁裡執行：只送摘要（標題、meta、JSON-LD、前段文字），不送整頁 HTML
+function readProduct() {
+  const host = location.hostname, path = location.pathname + location.search;
+  if (/\/buyer\/login|\/verify\/|captcha|punish|\/login\b|_____tmd_____/i.test(path) || /^login\./.test(host)) {
+    return { status: "login" };
+  }
+  if (/^(請稍候|Just a moment|Attention Required|請稍等)/i.test(document.title) ||
+      document.querySelector("#challenge-form, #cf-challenge-running, .cf-turnstile, iframe[src*='challenges.cloudflare.com']")) {
+    return { status: "checking" };
+  }
+  const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
+  const h1 = clean(document.querySelector("h1")?.innerText);
+  const og = clean(document.querySelector('meta[property="og:title"]')?.content);
+  const name = [h1, og, clean(document.title)].find((s) => s && s.length >= 4) || "";
+  // 價格：畫面上方、沒有刪除線、字最大的價格數字（跟送網頁到程式時的規則一樣）
+  const money = /^(?:NT\$|\$|＄)\s*\d[\d,]*$|^\d{1,3}(?:,\d{3})+$/;
+  let price = "", bestSize = 0, count = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode()) && count++ < 30000) {
+    const t = n.nodeValue.trim();
+    if (!t || t.length > 15) continue;
+    const el = n.parentElement;
+    const near = clean(el.parentElement?.innerText).slice(0, 20);
+    if (!(money.test(t) || (/^\d{2,7}$/.test(t) && /[$＄]/.test(near)))) continue;
+    const rc = el.getBoundingClientRect();
+    if (rc.width === 0 || rc.height === 0 || rc.top + window.scrollY > 1800) continue;
+    const st = getComputedStyle(el);
+    if (st.textDecorationLine.includes("line-through") || el.closest("del,s")) continue;
+    const size = parseFloat(st.fontSize) || 0;
+    if (size > bestSize) { bestSize = size; price = t; }
+  }
+  const meta = [...document.querySelectorAll("meta[content]")].slice(0, 200)
+    .map((m) => [m.getAttribute("property") || m.getAttribute("name") || m.getAttribute("itemprop") || "", m.content.slice(0, 500)])
+    .filter((kv) => kv[0]);
+  const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].slice(0, 10)
+    .map((s) => (s.textContent || "").slice(0, 50000));
+  return { status: "ok", ready: document.readyState === "complete" && !!name,
+           page: { url: location.href, title: document.title, meta, ld,
+                   text: (document.body?.innerText || "").slice(0, 20000), hint: { name, price } } };
+}
+
 // 在搜尋結果頁裡執行：讀出商品標題、價格、網址（每個網站的商品連結長得不一樣）
 function readResults(max) {
   const host = location.hostname, path = location.pathname + location.search;
+  // Google 搜尋結果：讀出第一頁所有外部連結（哪些是支援的購物網站由程式判斷）
+  if (/(^|\.)google\.[a-z.]+$/.test(host)) {
+    if (/^consent\./.test(host) || /^\/sorry\//.test(location.pathname) || document.querySelector("#captcha-form, form[action*='sorry']")) {
+      return { status: "login", items: [] }; // 同意頁或「我們的系統偵測到異常流量」：交給使用者
+    }
+    const items = [], seen = new Set();
+    for (const a of document.querySelectorAll("#search a[href], #rso a[href], #botstuff a[href], a[href]")) {
+      if (items.length >= 40) break;
+      let u;
+      try { u = new URL(a.href, location.href); } catch (e) { continue; }
+      if (/(^|\.)google\./.test(u.hostname) && u.pathname === "/url") {
+        try { u = new URL(u.searchParams.get("q") || u.searchParams.get("url") || ""); } catch (e) { continue; }
+      }
+      if (!/^https?:$/.test(u.protocol) || /(^|\.)(google|gstatic|youtube|googleusercontent)\./.test(u.hostname)) continue;
+      if (seen.has(u.href)) continue;
+      seen.add(u.href);
+      const title = (a.querySelector("h3")?.innerText || a.innerText || "").replace(/\s+/g, " ").trim();
+      items.push({ title: title.slice(0, 300), price: null, url: u.href });
+    }
+    return { status: "ok", items, debug: null, empty: false };
+  }
   // 登入或驗證頁：交給使用者處理
   if (/\/buyer\/login|\/verify\/|captcha|punish|\/login\b|_____tmd_____/i.test(path) || /^login\./.test(host)) {
     return { status: "login", items: [] };

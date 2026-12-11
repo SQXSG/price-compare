@@ -142,11 +142,58 @@ SHOPS = {
 # 沒找到相同商品時，讓使用者自己看搜尋結果的網頁
 SEARCH_PAGES = {**BROWSER_SEARCH, "東森購物": "https://www.etmall.com.tw/Search?keyword={q}"}
 
+# 商品頁的網址格式（Google 搜尋結果裡只進入商品頁，不進分類頁、搜尋頁）
+PRODUCT_URLS = {
+    "PChome 24h": (r"pchome\.com\.tw$", r"/prod/[A-Z0-9-]{6,}"),
+    "Yahoo購物中心": (r"buy\.yahoo\.com$", r"/gdsale/"),
+    "露天拍賣": (r"ruten\.com\.tw$", r"/item/show\?"),
+    "東森購物": (r"etmall\.com\.tw$", r"/i/\d+"),
+    "momo購物網": (r"momoshop\.com\.tw$", r"[?&]i_code=\d+|/goods/GoodsDetail"),
+    "蝦皮購物": (r"shopee\.tw$", r"-i\.\d+\.\d+|/product/\d+/\d+"),
+    "樂天市場": (r"rakuten\.com\.tw$", r"/shop/[^/]+/product/"),
+    "博客來": (r"books\.com\.tw$", r"/products/[0-9A-Z]{6,}"),
+    "friDay購物": (r"friday\.tw$", r"/product/|[?&](pid|productId|prodId)=\d+|/p/\d+"),
+    "淘寶": (r"(taobao|tmall)\.com$", r"item\.htm\?.*\bid=\d+"),
+}
+
+
+def product_site(url: str) -> str:
+    """網址是支援的購物網站的商品頁時，回傳網站名稱；不是的話回傳空字串。"""
+    m = re.match(r"https://([^/?#]+)(.*)", url or "")
+    if not m:
+        return ""
+    host, rest = m.group(1).lower(), m.group(2)
+    for name, (h, path) in PRODUCT_URLS.items():
+        if re.search(h, host) and re.search(path, rest, re.I):
+            return name
+    return ""
+
+
+def url_key(url: str) -> str:
+    """同一個商品的不同網址（追蹤參數、手機版）視為同一個。"""
+    m = re.match(r"https?://([^/?#]+)(.*)", url or "")
+    if not m:
+        return url or ""
+    host = ".".join(m.group(1).lower().split(".")[-3:])
+    rest = m.group(2)
+    for pat in (r"i_code=(\d+)", r"-i\.(\d+\.\d+)", r"/product/(\d+/\d+)", r"/prod/([A-Z0-9-]+)", r"/i/(\d+)",
+                r"/item/show\?(\w+)", r"/gdsale/(?:[^/?#]*-)?(\d+)", r"/products/([0-9A-Z]+)", r"[?&](?:id|pid)=(\d+)"):
+        k = re.search(pat, rest, re.I)
+        if k:
+            return host + "|" + k.group(1).replace("/", ".")
+    return host + "|" + rest.split("?")[0].split("#")[0].rstrip("/")
+
+
+GOOGLE = "Google 搜尋"
+GOOGLE_URL = "https://www.google.com/search?q={q}&hl=zh-TW&gl=tw&num=10"
+GOOGLE_PAGES = 5   # 最多進入幾個 Google 找到的商品頁
+
 # 設定裡的勾選清單：(網站, 分組, 預設勾選)
 ALL_SITES = [
     ("PChome 24h", "tw", True), ("Yahoo購物中心", "tw", True), ("momo購物網", "tw", True),
     ("蝦皮購物", "tw", True), ("露天拍賣", "tw", True), ("樂天市場", "tw", False), ("博客來", "tw", True),
     ("friDay購物", "tw", True), ("東森購物", "tw", True),
     ("淘寶", "overseas", False),
+    (GOOGLE, "extra", True),
 ]
 OVERSEAS = {"淘寶": "CNY"}  # 海外網站 → 幣別

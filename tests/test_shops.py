@@ -80,8 +80,84 @@ def test_link_reasons():
 
 def test_site_lists_consistent():
     names = {n for n, _g, _d in shops.ALL_SITES}
-    assert set(shops.SHOPS) | set(shops.BROWSER_SEARCH) == names
+    assert set(shops.SHOPS) | set(shops.BROWSER_SEARCH) | {shops.GOOGLE} == names
     assert set(shops.BROWSER_SEARCH) == set(shops.BROWSER_DOMAINS)
+    assert set(shops.PRODUCT_URLS) == set(shops.SHOPS) | set(shops.BROWSER_SEARCH)
+
+
+def test_product_site_and_key():
+    ps = shops.product_site
+    assert ps("https://24h.pchome.com.tw/prod/DCAH9W-A900HVGKZ") == "PChome 24h"
+    assert ps("https://shopee.tw/KINYO-讀卡機-i.123.456?sp_atk=x") == "蝦皮購物"
+    assert ps("https://m.momoshop.com.tw/goods.momo?i_code=123") == "momo購物網"
+    assert ps("https://www.etmall.com.tw/i/7969817") == "東森購物"
+    # 分類頁、搜尋頁、其他網站不算商品頁
+    assert ps("https://24h.pchome.com.tw/store/DCAH") == ""
+    assert ps("https://www.momoshop.com.tw/search/searchShop.jsp?keyword=usb") == ""
+    assert ps("https://www.mobile01.com/topicdetail.php?f=1&t=2") == ""
+    assert ps("http://24h.pchome.com.tw/prod/DCAH9W-A900HVGKZ") == ""  # 只接受 https
+    k = shops.url_key
+    assert k("https://www.momoshop.com.tw/goods/GoodsDetail.jsp?i_code=123&osm=g") == \
+        k("https://m.momoshop.com.tw/goods.momo?i_code=123")
+    assert k("https://shopee.tw/a-i.1.2") == k("https://shopee.tw/product/1/2")
+
+
+class FakeBridge:
+    """假的擴充：Google 搜尋結果 + 商品頁內容"""
+    def __init__(self, google, pages):
+        self.google, self.pages, self.calls = google, pages, []
+
+    def search(self, site, url, **extra):
+        self.calls.append((site, url, extra.get("type")))
+        if site == shops.GOOGLE:
+            return {"status": "ok", "items": [{"title": "", "url": u} for u in self.google]}
+        if extra.get("type") == "page":
+            p = self.pages.get(url)
+            return {"status": "ok", "items": [], "page": p} if p else {"status": "none"}
+        return {"status": "ok", "items": []}
+
+
+def test_google_flow():
+    import compare_free
+    saved = dict(shops.SHOPS)
+    shops.SHOPS.clear()
+    shops.SHOPS["PChome 24h"] = (lambda q: [{"site": "PChome 24h", "title": "KINYO 雙槽讀卡機 KCR-220", "price": 199.0,
+                                            "url": "https://24h.pchome.com.tw/prod/DCAA11-A900AAAAA"}], "pchome")
+    name = "KINYO USB3.2 雙頭雙槽高速讀卡機 KCR-220"
+    page = {"url": "https://tw.buy.yahoo.com/gdsale/x-999.html", "title": name, "html": "",
+            "jsonld": [{"@type": "Product", "name": name, "offers": {"price": "250"}}],
+            "meta": {}, "text": "", "fetch_error": "", "hint": {}}
+    google = ["https://tw.buy.yahoo.com/gdsale/x-999.html",            # 原商品本身：略過
+              "https://24h.pchome.com.tw/prod/DCAA11-A900AAAAA?fq=1",  # 一般搜尋已經找到：不重複進入
+              "https://www.etmall.com.tw/i/555",                       # 新的：進入確認 → 相符
+              "https://www.etmall.com.tw/i/556",                       # 新的：進入確認 → 不相符
+              "https://www.etmall.com.tw/Search?keyword=x",            # 搜尋頁：略過
+              "https://www.mobile01.com/topicdetail.php?t=1"]          # 不支援的網站：略過
+    pages = {"https://www.etmall.com.tw/i/555": {"url": "https://www.etmall.com.tw/i/555", "title": "x", "meta": [],
+                                                 "ld": [], "text": "", "hint": {"name": "【KINYO】雙槽讀卡機 KCR-220", "price": "$189"}},
+             "https://www.etmall.com.tw/i/556": {"url": "https://www.etmall.com.tw/i/556", "title": "x", "meta": [],
+                                                 "ld": [], "text": "", "hint": {"name": "舒潔 衛生紙 100抽", "price": "$99"}}}
+    fb = FakeBridge(google, pages)
+    try:
+        r = compare_free.compare(page, log=lambda m: None, bridge=fb, sites={"PChome 24h", "東森購物", shops.GOOGLE})
+    finally:
+        shops.SHOPS.clear()
+        shops.SHOPS.update(saved)
+    visited = sorted(u for s, u, ty in fb.calls if ty == "page")
+    assert visited == ["https://www.etmall.com.tw/i/555", "https://www.etmall.com.tw/i/556"], visited
+    g = [o for o in r["offers"] if o["url"].endswith("/i/555")]
+    assert len(g) == 1 and g[0]["site"] == "東森購物" and g[0]["price"] == 189.0, r["offers"]
+    assert "Google" in g[0]["note"] and g[0]["group"] in ("same", "similar")
+    assert not any(o["url"].endswith("/i/556") for o in r["offers"])
+    # 沒勾 Google 時不搜
+    fb2 = FakeBridge(google, pages)
+    shops.SHOPS.clear()
+    try:
+        compare_free.compare(page, log=lambda m: None, bridge=fb2, sites={"東森購物"})
+    finally:
+        shops.SHOPS.clear()
+        shops.SHOPS.update(saved)
+    assert not any(s == shops.GOOGLE or ty == "page" for s, _u, ty in fb2.calls)
 
 
 if __name__ == "__main__":

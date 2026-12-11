@@ -13,6 +13,11 @@ MAX_TEXT = 40000  # 只保留網頁可見文字的前 4 萬字，商品資訊通
 
 
 def _jsonld_products(soup: BeautifulSoup) -> list:
+    return jsonld_products([tag.string or "" for tag in soup.find_all("script", type="application/ld+json")])
+
+
+def jsonld_products(blocks) -> list:
+    """從 JSON-LD 文字找出商品資料（Product / Offer）。"""
     found = []
 
     def walk(node):
@@ -28,12 +33,26 @@ def _jsonld_products(soup: BeautifulSoup) -> list:
                 if isinstance(v, (dict, list)):
                     walk(v)
 
-    for tag in soup.find_all("script", type="application/ld+json"):
+    for b in blocks:
         try:
-            walk(json.loads(tag.string or ""))
+            walk(json.loads(b or ""))
         except (ValueError, TypeError):
             continue
     return found[:5]
+
+
+def page_from_ext(url: str, d: dict) -> dict:
+    """擴充在瀏覽器讀好的商品頁摘要（標題、meta、JSON-LD、文字）→ 跟 parse_html 一樣的格式。"""
+    meta = {}
+    for kv in d.get("meta") or []:
+        if isinstance(kv, list) and len(kv) == 2 and kv[0] and kv[1]:
+            key = str(kv[0])
+            if key.startswith(("og:", "product:", "twitter:")) or key in ("description", "price", "priceCurrency"):
+                meta[key] = str(kv[1])[:500]
+    return {"url": url, "title": str(d.get("title") or "")[:500], "meta": meta,
+            "jsonld": jsonld_products([str(x) for x in (d.get("ld") or [])][:20]),
+            "text": re.sub(r"\s+", " ", str(d.get("text") or ""))[:MAX_TEXT],
+            "hint": d.get("hint") if isinstance(d.get("hint"), dict) else {}, "fetch_error": ""}
 
 
 def parse_html(html: str, url: str = "") -> dict:
