@@ -77,12 +77,12 @@ def test_link_reasons():
     assert r["link_reasons"] == {"東森購物": "nomatch", "博客來": "none"}, r["link_reasons"]
     assert set(r["search_links"]) == {"東森購物", "博客來"}
     # 沒有相符的商品時，照樣列出搜到的結果（標示「其他搜尋結果」，備註寫哪裡不同）
-    # 不同種類的東西（衛生紙）、價格差太多的不列
-    assert r["offers"] == [], r["offers"]
+    # 不同種類的東西（衛生紙）不列；同種類的照樣列出（不用價格篩選）
+    assert [o["url"][-4:] for o in r["offers"]] == ["/i/2"], r["offers"]
     rel = compare_free._related
     prod = {"name": "SanDisk Ultra USB 3.0 隨身碟 64GB", "price": 300}
     assert rel(prod, "創見 隨身碟 64GB", 0.3, 250) and not rel(prod, "衛生紙 100抽", 0.3, 250)
-    assert not rel(prod, "創見 隨身碟 64GB", 0.3, 50) and not rel(prod, "創見 隨身碟 64GB", 0.3, 1000)
+    assert rel(prod, "創見 隨身碟 64GB", 0.3, 50) and rel(prod, "創見 隨身碟 64GB", 0.3, 1000)
 
 
 def test_site_lists_consistent():

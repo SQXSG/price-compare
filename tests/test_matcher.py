@@ -126,6 +126,15 @@ def test_probe_1211():
     # 電動牙刷架不是電動牙刷
     q = {"name": "LINE FRIENDS 莎莉限定聯名音波電動牙刷 HX2482", "price": 2890, "brand": ""}
     assert M.classify(q, "新款智能殺菌烘乾電動牙刷架無痕壁掛式", 957)[0] < 0.2
+    # 耳機：頸掛式和真無線入耳式不同；頸掛「入耳式」算頸掛式
+    e = {"name": "EDIFIER W280NB PRO 頸掛入耳式藍牙耳機", "price": 1190, "brand": ""}
+    assert M.wear_style(e["name"]) == "neck"
+    s1, n1, _ = M.classify(e, "EDIFIER W280NB Pro 頸掛式無線抗噪耳機黑色", 1190)
+    s2, n2, _ = M.classify(e, "EDIFIER W280NB Pro 真無線入耳式藍牙耳機", 1490)
+    assert s1 >= 0.45 and s2 < s1 and "入耳式" in n2, (s1, s2, n2)
+    s3, n3, _ = M.classify(e, "漫步者W280NB Pro真無線主動降噪入耳式藍牙耳機頸掛脖", 1739)
+    assert 0.45 <= s3 < 0.7 and "矛盾" in n3
+    assert "顏色" not in s1.__class__.__name__ and "顏色" not in n1  # 藍牙的「藍」不是顏色
 
 
 if __name__ == "__main__":

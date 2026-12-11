@@ -98,9 +98,7 @@ def ext_searcher(bridge, site, tpl, domain):
 
 
 def _related(prod, title, s, price=None) -> bool:
-    # 價格差太多（不到 3 成或超過 3 倍）的多半是別的東西或套組，不列
-    if price and prod.get("price") and not (prod["price"] * 0.3 <= price <= prod["price"] * 3):
-        return False
+    # 只看種類，不用價格篩選：同一種東西價差本來就可能很大（菜刀、紅酒）
     oc, cc = matcher.main_category(prod["name"]), matcher.main_category(title)
     if oc:
         return bool(oc & cc)

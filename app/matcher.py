@@ -259,6 +259,26 @@ def styles(s: str) -> list:
     return [{w for w in g if w in n} for g in STYLE_GROUPS]
 
 
+# 耳機的配戴方式：頸掛式、耳掛式、頭戴式和入耳式是不同的商品（頸掛「入耳式」還是頸掛式）
+WEAR_STYLES = [
+    ("open", ["骨傳導", "氣傳導", "開放式"]),
+    ("head", ["頭戴", "耳罩式", "耳罩", "over-ear"]),
+    ("neck", ["頸掛", "掛頸", "頸戴", "頸環", "掛脖", "neckband"]),
+    ("hook", ["耳掛", "掛耳"]),
+    ("inear", ["入耳", "真無線", "tws", "耳塞式", "earbuds"]),
+]
+
+
+def wear_style(s: str) -> str:
+    n = norm(s)
+    if "earphones" not in categories(s):
+        return ""
+    # 同時寫「真無線」和「頸掛／耳掛」：賣場把好幾種寫在一起，看不出是哪一種
+    if any(w in n for w in ("真無線", "tws")) and any(w in n for k, ws in WEAR_STYLES if k in ("neck", "hook") for w in ws):
+        return "mixed"
+    return next((k for k, ws in WEAR_STYLES if any(w in n for w in ws)), "")
+
+
 def materials(s: str) -> set:
     n = norm(s)
     return {m for m in MATERIALS if m in n}
@@ -552,6 +572,14 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     if style_diff:
         s *= 0.75
         notes.append(t("n_style", s="、".join(style_diff)))
+    ow, cw = wear_style(o_name), wear_style(cand_title)
+    if ow and cw and ow != cw:
+        if "mixed" in (ow, cw):
+            s = min(s * 0.8, 0.69)  # 看不出是哪一種：最多算「相近」
+            notes.append(t("n_wear_mixed"))
+        else:
+            s *= 0.5
+            notes.append(t("n_wear", s=t("wear_" + cw)))
     og, cg = gender(o_name), gender(cand_title)
     if og in ("m", "f") and cg in ("m", "f") and og != cg:
         s *= 0.4
@@ -560,8 +588,9 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         shared = len(om & cm) + sum(len(o & c) for o, c in zip(ost, cst))
         s = min(1.0, s + 0.05 * min(shared, 3))
 
-    o_col = {c for c in COLORS if c in on}
-    c_col = {c for c in COLORS if c in cn}
+    # 「藍牙」「藍芽」的藍不是顏色
+    o_col = {c for c in COLORS if c in re.sub(r"藍[牙芽]", "", on)}
+    c_col = {c for c in COLORS if c in re.sub(r"藍[牙芽]", "", cn)}
     o_col.discard("鈦"); c_col.discard("鈦")
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
