@@ -6,35 +6,38 @@
       "比價時多用 Google 搜尋商品名稱：第一頁有支援的購物網站商品頁（PChome、momo、蝦皮、東森…）就進去讀名稱和價格，再比對一次，相符才加進結果，備註寫「Google 搜尋找到」。需要瀏覽器擴充，可在「設定」→「搜尋的網站」→「補充搜尋」關閉；Google 要求驗證時會把分頁切到前面交給你",
       "主畫面下方的動作紀錄可以隱藏：按右下角「隱藏動作紀錄」，表格會變高，視窗大小不變；再按一次「顯示動作紀錄」就回來，下次開啟會記住",
       "網站右上角的語言選擇改成下拉選單：顯示目前的語言，點語言或右邊的向下箭頭展開，選完自動收合",
-      "網站新增灰暗模式：語言選單左邊可以切換「明亮」或「灰暗」，會記住你的選擇；第一次開啟時跟著電腦的深色設定"
+      "網站新增灰暗模式：語言選單左邊可以切換「明亮」或「灰暗」，會記住你的選擇；第一次開啟時跟著電腦的深色設定",
+      "比對更準確（實測 5 種商品後修正）：「1.6kgx6」這類數量不會再被當成型號，箱購 6 包和 3 包分開；標題開頭的英文字當品牌，別牌的同類商品列在「同類商品」；耳機分清楚頸掛式、耳掛式、頭戴式、入耳式，標題同時寫真無線和頸掛的會提醒確認；「藍牙」的藍不再被當成顏色；新增電動牙刷、牙刷架、洗衣精、洗衣粉、柔軟精、洗髮精等種類；「其他搜尋結果」只列同種類的商品（不用價格篩選）"
     ],
     "en": [
       "Comparisons now also search Google for the product name: supported shop product pages on the first page (PChome, momo, Shopee, ETMall…) are opened, their name and price read and matched again, and added only if they match, noted \"found via Google\". Needs the browser extension; turn it off in Settings → Sites to search → Extra search. If Google asks for verification, the tab is brought to the front for you",
       "The activity log under the results can be hidden: click \"Hide activity log\" at the bottom right and the table grows while the window keeps its size; click \"Show activity log\" to bring it back. The choice is remembered",
       "The language picker at the top right of the website is now a dropdown: it shows the current language; click it or the down arrow to open the list, and it closes after you choose",
-      "The website has a dark mode: switch between \"Light\" and \"Dark\" left of the language menu. Your choice is remembered; the first visit follows your computer's dark-mode setting"
+      "The website has a dark mode: switch between \"Light\" and \"Dark\" left of the language menu. Your choice is remembered; the first visit follows your computer's dark-mode setting",
+      "More accurate matching (after testing 5 real products): quantities like \"1.6kgx6\" are no longer model numbers and 6-packs vs 3-packs are kept apart; a leading English word is used as the brand, so other brands go under \"Same type\"; earphones are told apart by fit (neckband, ear-hook, over-ear, in-ear), with a warning when a title claims both true wireless and neckband; \"藍牙\" (Bluetooth) is no longer read as the color blue; new types such as electric toothbrush, toothbrush holder, laundry liquid/powder, softener and shampoo; \"Other result\" lists only the same type (no price filter)"
     ],
     "vi": [
       "Khi so sánh còn tìm tên sản phẩm trên Google: trang sản phẩm của các trang được hỗ trợ ở trang đầu (PChome, momo, Shopee, ETMall…) sẽ được mở, đọc tên và giá rồi so khớp lại, chỉ thêm khi khớp, ghi chú \"tìm qua Google\". Cần tiện ích trình duyệt; tắt trong Cài đặt → Trang web tìm kiếm → Tìm thêm. Nếu Google yêu cầu xác minh, tab sẽ được đưa lên trước cho bạn",
       "Nhật ký hoạt động bên dưới có thể ẩn: nhấn \"Ẩn nhật ký\" ở góc dưới bên phải, bảng sẽ cao hơn mà cửa sổ giữ nguyên kích thước; nhấn \"Hiện nhật ký\" để hiện lại. Lựa chọn được ghi nhớ",
       "Chọn ngôn ngữ ở góc trên bên phải trang web giờ là menu thả xuống: hiện ngôn ngữ đang dùng, nhấn vào tên ngôn ngữ hoặc mũi tên xuống để mở danh sách, chọn xong tự đóng",
-      "Trang web có chế độ tối: chuyển \"Sáng\" hoặc \"Tối\" ở bên trái menu ngôn ngữ. Lựa chọn được ghi nhớ; lần đầu sẽ theo cài đặt chế độ tối của máy tính"
+      "Trang web có chế độ tối: chuyển \"Sáng\" hoặc \"Tối\" ở bên trái menu ngôn ngữ. Lựa chọn được ghi nhớ; lần đầu sẽ theo cài đặt chế độ tối của máy tính",
+      "So khớp chính xác hơn (sau khi thử 5 sản phẩm thật): số lượng như \"1.6kgx6\" không còn bị coi là mã mẫu, thùng 6 gói và 3 gói được tách riêng; từ tiếng Anh đầu tiêu đề được dùng làm thương hiệu, hãng khác xếp vào \"Cùng loại\"; tai nghe phân biệt kiểu đeo (đeo cổ, móc tai, chụp tai, nhét tai), nhắc kiểm tra khi tiêu đề ghi cả không dây hoàn toàn và đeo cổ; chữ \"藍牙\" (Bluetooth) không còn bị hiểu là màu xanh; thêm loại bàn chải điện, giá bàn chải, nước giặt/bột giặt, nước xả, dầu gội…; \"Kết quả khác\" chỉ liệt kê cùng loại (không lọc theo giá)"
     ],
     "short": {
       "zh": [
-        "Google 搜尋補充比價",
+        "搜索優化",
         "動作紀錄可隱藏",
         "網站語言改成下拉選單",
         "網站新增灰暗模式"
       ],
       "en": [
-        "Extra search via Google",
+        "Search improvements",
         "Hideable activity log",
         "Language dropdown on the website",
         "Dark mode for the website"
       ],
       "vi": [
-        "Tìm thêm qua Google",
+        "Tối ưu tìm kiếm",
         "Ẩn được nhật ký",
         "Menu ngôn ngữ thả xuống trên trang web",
         "Chế độ tối cho trang web"

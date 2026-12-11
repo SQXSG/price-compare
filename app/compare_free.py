@@ -97,6 +97,14 @@ def ext_searcher(bridge, site, tpl, domain):
     return fn
 
 
+def _related(prod, title, s, price=None) -> bool:
+    # 只看種類，不用價格篩選：同一種東西價差本來就可能很大（菜刀、紅酒）
+    oc, cc = matcher.main_category(prod["name"]), matcher.main_category(title)
+    if oc:
+        return bool(oc & cc)
+    return s >= 0.3
+
+
 def _search_site(name, fn, queries, prod, log, failed, ext=False):
     """failed[name] 記錄沒有結果的原因：login / none（擴充沒回應）/ error / unread（讀不到商品）/ nomatch（沒有相同商品）"""
     best, raw, others, empty = {}, 0, {}, 0
@@ -124,7 +132,10 @@ def _search_site(name, fn, queries, prod, log, failed, ext=False):
             s, note, kind = matcher.classify(prod, it["title"], it.get("price"))
             note = "; ".join(x for x in (note, it.get("extra_note", "")) if x)
             if s < SIMILAR:
-                # 不相符的也先記下來：整個網站都沒有相符的商品時，列出最接近的幾筆讓使用者參考
+                # 不相符的也先記下來：整個網站都沒有相符的商品時，列出最接近的幾筆讓使用者參考。
+                # 只留同一種類的東西（搜「LINE FRIENDS 電動牙刷」搜到的電腦包、玩偶不列）
+                if not _related(prod, it["title"], s, it.get("price")):
+                    continue
                 if it["url"] not in others or others[it["url"]]["_score"] < s:
                     others[it["url"]] = {**it, "_score": s, "note": note, "match": t("other_result"), "group": "other",
                                          "_same": False, "currency": "TWD", "in_stock": it.get("in_stock")}

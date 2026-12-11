@@ -107,6 +107,36 @@ def test_split_queries_and_relations():
     assert cls(p, "SanDisk 64GB microSD 記憶卡", 300)[0] < SIMILAR
 
 
+
+def test_probe_1211():
+    # 1.6kgx6 是數量，不是型號：洗衣粉不能因為「1.6kgx6」就算完全相同
+    assert M.model_codes("超濃縮洗衣精補充包_箱購1.6kgx6(多款任選)") == set()
+    p = {"name": "白蘭 含熊寶貝馨香精華超濃縮洗衣精補充包_箱購1.6kgx6(多款任選)", "price": 479, "brand": ""}
+    assert M.classify(p, "水晶肥皂洗衣粉體1.6kgX6盒", 928)[0] < 0.45
+    # 開頭的英文字當品牌：別的品牌同種類 → 同類商品，不是相近
+    p = {"name": "itop 機械真空吸盤手機支架 720度三軸旋轉折疊 汽車用磁吸手機架", "price": 379, "brand": ""}
+    assert M.guess_brand(p) == "itop"
+    assert M.classify(p, "Raku 真空吸盤手機支架 多角度折疊伸縮 汽車用磁吸手機架", 159)[2] == "samecat"
+    assert M.guess_brand({"name": "USB 讀卡機"}) == "" and M.guess_brand({"name": "W280NB PRO 藍牙耳機"}) == ""
+    # 沒有種類時不要用「line friends」當核心詞
+    assert M.core_query("LINE FRIENDS 莎莉限定聯名音波電動牙刷 HX2482") == "電動牙刷"
+    # 箱購 1.6kgx6 和 1.6kgX3包 數量不同，不是相同商品
+    p = {"name": "含熊寶貝馨香精華超濃縮洗衣精補充包_箱購1.6kgx6(多款任選)", "price": 479, "brand": ""}
+    assert M.classify(p, "含熊寶貝馨香精華超濃縮洗衣精補充包_1.6kgX3包(7款任選)", 255)[2].startswith("variant")
+    # 電動牙刷架不是電動牙刷
+    q = {"name": "LINE FRIENDS 莎莉限定聯名音波電動牙刷 HX2482", "price": 2890, "brand": ""}
+    assert M.classify(q, "新款智能殺菌烘乾電動牙刷架無痕壁掛式", 957)[0] < 0.2
+    # 耳機：頸掛式和真無線入耳式不同；頸掛「入耳式」算頸掛式
+    e = {"name": "EDIFIER W280NB PRO 頸掛入耳式藍牙耳機", "price": 1190, "brand": ""}
+    assert M.wear_style(e["name"]) == "neck"
+    s1, n1, _ = M.classify(e, "EDIFIER W280NB Pro 頸掛式無線抗噪耳機黑色", 1190)
+    s2, n2, _ = M.classify(e, "EDIFIER W280NB Pro 真無線入耳式藍牙耳機", 1490)
+    assert s1 >= 0.45 and s2 < s1 and "入耳式" in n2, (s1, s2, n2)
+    s3, n3, _ = M.classify(e, "漫步者W280NB Pro真無線主動降噪入耳式藍牙耳機頸掛脖", 1739)
+    assert 0.45 <= s3 < 0.7 and "矛盾" in n3
+    assert "顏色" not in s1.__class__.__name__ and "顏色" not in n1  # 藍牙的「藍」不是顏色
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

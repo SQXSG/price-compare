@@ -25,7 +25,7 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
             # 日用品的系列名稱：同品牌同規格，但厚度、觸感不同就是不同商品（例如五月花「厚棒」vs「新柔韌」）
             "厚棒", "加厚", "超厚", "柔韌", "舒敏", "超柔", "極柔", "柔膚", "輕柔", "細柔", "超吸", "無香", "抗菌",
             "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
-NOT_MODEL = re.compile(r"x\d+|\d+x\d*|\d+[a-z]{1,2}\d*x\d+"
+NOT_MODEL = re.compile(r"x\d+|\d+x\d*|[\d.]+[a-z]{1,3}\d*[x*]\d+[a-z入包盒瓶罐]*"
                        # 介面、標準不是型號（USB3.2、Gen1、WiFi6、藍牙5.0、DDR4、PD3.0、4K、5G）
                        r"|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
 
@@ -76,7 +76,18 @@ CATEGORIES = [
     ("shoes", "B", ["球鞋", "運動鞋", "休閒鞋", "皮鞋", "拖鞋", "涼鞋", "靴子", "帆布鞋", "跑鞋", "慢跑鞋"]),
     ("hat", "B", ["帽子", "棒球帽", "漁夫帽", "毛帽"]),
     # 日用品
-    ("bottle", "B", ["保溫瓶", "保溫杯", "水壺", "水瓶", "隨行杯", "保冰杯"]),
+    ("bottle", "B", ["保溫瓶", "保溫杯", "保溫壺", "保冷壺", "燜燒罐", "水壺", "水瓶", "隨行杯", "保冰杯"]),
+    ("toothbrush_head", "A", ["刷頭", "替換刷頭"]),
+    ("toothbrush_holder", "A", ["電動牙刷架", "牙刷架", "牙刷座", "牙刷收納", "牙刷消毒"]),
+    ("toothbrush", "B", ["電動牙刷", "音波牙刷", "聲波牙刷", "牙刷"]),
+    ("toothpaste", "B", ["牙膏"]),
+    ("detergent", "B", ["洗衣精", "洗衣液", "洗衣凝露", "濃縮洗衣精"]),
+    ("laundry_powder", "B", ["洗衣粉", "洗衣皂粉", "皂粉", "粉體"]),
+    ("laundry_pod", "B", ["洗衣球", "洗衣膠囊", "洗衣凝珠"]),
+    ("softener", "B", ["柔軟精", "衣物柔軟"]),
+    ("dish_soap", "B", ["洗碗精", "洗潔精"]),
+    ("shampoo", "B", ["洗髮精", "洗髮乳", "潤髮乳", "護髮乳"]),
+    ("body_wash", "B", ["沐浴乳", "沐浴露", "沐浴精"]),
     ("tissue", "B", ["衛生紙", "面紙", "抽取式", "廚房紙巾", "濕紙巾"]),
     # 家電：同品牌的吹風機和電風扇不是同一種東西
     ("hairdryer", "B", ["吹風機", "負離子吹風機"]),
@@ -175,6 +186,9 @@ def specs(s: str) -> dict:
     n = norm(re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), raw))
     for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
+    # 「1.6kgx6」「500ml*24」的 x6 是幾入（箱購 6 包 vs 3 包不是同一個商品）
+    for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆)\s*[x*×]\s*(\d{1,3})(?!\d)", n):
+        d.setdefault("入", set()).add(float(v))
     # 儲存裝置的「64G」是 64GB，不是 64 公克
     if "g" in d and (d.keys() & {"gb", "tb"} or categories(s).keys() & {"storage", "phone", "tablet", "laptop"}):
         caps = {v for v in d["g"] if v >= 1 and (int(v) & (int(v) - 1)) == 0 and v == int(v)}
@@ -245,6 +259,26 @@ def styles(s: str) -> list:
     return [{w for w in g if w in n} for g in STYLE_GROUPS]
 
 
+# 耳機的配戴方式：頸掛式、耳掛式、頭戴式和入耳式是不同的商品（頸掛「入耳式」還是頸掛式）
+WEAR_STYLES = [
+    ("open", ["骨傳導", "氣傳導", "開放式"]),
+    ("head", ["頭戴", "耳罩式", "耳罩", "over-ear"]),
+    ("neck", ["頸掛", "掛頸", "頸戴", "頸環", "掛脖", "neckband"]),
+    ("hook", ["耳掛", "掛耳"]),
+    ("inear", ["入耳", "真無線", "tws", "耳塞式", "earbuds"]),
+]
+
+
+def wear_style(s: str) -> str:
+    n = norm(s)
+    if "earphones" not in categories(s):
+        return ""
+    # 同時寫「真無線」和「頸掛／耳掛」：賣場把好幾種寫在一起，看不出是哪一種
+    if any(w in n for w in ("真無線", "tws")) and any(w in n for k, ws in WEAR_STYLES if k in ("neck", "hook") for w in ws):
+        return "mixed"
+    return next((k for k, ws in WEAR_STYLES if any(w in n for w in ws)), "")
+
+
 def materials(s: str) -> set:
     n = norm(s)
     return {m for m in MATERIALS if m in n}
@@ -311,7 +345,20 @@ def guess_brand(product: dict) -> str:
         if not NO_BRAND.search(n) and not any(w in n for w in NOISE) and not SHOP_TAG.search(n) \
                 and not categories(cand) and not SPEC_RE.search(n) and not re.search(r"\d", n):
             return cand
-    return ""
+    return latin_lead(name)
+
+
+def latin_lead(name: str) -> str:
+    """標題開頭的英文字（後面接中文）多半是品牌：「itop 機械真空吸盤手機支架」「Raku 真空吸盤…」。
+    介面、規格、型號（USB、Type-C、W280NB）不算。"""
+    m = re.match(r"\s*([A-Za-z][A-Za-z&'\-]{1,14})(?:\s+[A-Za-z][A-Za-z&'\-]{1,14})?\s*(?=[\u4e00-\u9fff])",
+                 strip_tags(name))
+    if not m:
+        return ""
+    w = m.group(1).lower()
+    if w in GENERIC_LATIN or w in VARIANTS or categories(w) or SHOP_TAG.search(w) or NO_BRAND.search(w) or len(w) < 3:
+        return ""
+    return m.group(1)
 
 
 def key_spec(name: str) -> str:
@@ -525,6 +572,14 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     if style_diff:
         s *= 0.75
         notes.append(t("n_style", s="、".join(style_diff)))
+    ow, cw = wear_style(o_name), wear_style(cand_title)
+    if ow and cw and ow != cw:
+        if "mixed" in (ow, cw):
+            s = min(s * 0.8, 0.69)  # 看不出是哪一種：最多算「相近」
+            notes.append(t("n_wear_mixed"))
+        else:
+            s *= 0.5
+            notes.append(t("n_wear", s=t("wear_" + cw)))
     og, cg = gender(o_name), gender(cand_title)
     if og in ("m", "f") and cg in ("m", "f") and og != cg:
         s *= 0.4
@@ -533,8 +588,9 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         shared = len(om & cm) + sum(len(o & c) for o, c in zip(ost, cst))
         s = min(1.0, s + 0.05 * min(shared, 3))
 
-    o_col = {c for c in COLORS if c in on}
-    c_col = {c for c in COLORS if c in cn}
+    # 「藍牙」「藍芽」的藍不是顏色
+    o_col = {c for c in COLORS if c in re.sub(r"藍[牙芽]", "", on)}
+    c_col = {c for c in COLORS if c in re.sub(r"藍[牙芽]", "", cn)}
     o_col.discard("鈦"); c_col.discard("鈦")
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
