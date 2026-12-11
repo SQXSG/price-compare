@@ -27,7 +27,7 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
             "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|[\d.]+[a-z]{1,3}\d*[x*]\d+[a-z入包盒瓶罐]*"
                        # 介面、標準不是型號（USB3.2、Gen1、WiFi6、藍牙5.0、DDR4、PD3.0、4K、5G）
-                       r"|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
+                       r"|[\d.]+(ms|hz|mhz|ghz|fps|nits?|dpi|ppi|db|rpm|bit|mbps|gbps|cd)|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
 
 
 # 商品種類：同品牌、同輸出（例如 100W）時，行動電源和充電線的名稱很像，要先分清楚是哪一種東西。
@@ -77,6 +77,20 @@ CATEGORIES = [
     ("hat", "B", ["帽子", "棒球帽", "漁夫帽", "毛帽"]),
     # 日用品
     ("bottle", "B", ["保溫瓶", "保溫杯", "保溫壺", "保冷壺", "燜燒罐", "水壺", "水瓶", "隨行杯", "保冰杯"]),
+    # 咖啡：咖啡豆、濾掛、膠囊、即溶是不同的東西
+    ("coffee_beans", "B", ["咖啡豆", "咖啡粉"]),
+    ("drip_coffee", "B", ["濾掛式咖啡", "濾掛咖啡", "耳掛咖啡", "掛耳咖啡", "濾掛式", "濾掛"]),
+    ("coffee_capsule", "B", ["咖啡膠囊", "膠囊咖啡"]),
+    ("instant_coffee", "B", ["即溶咖啡", "三合一咖啡", "二合一咖啡"]),
+    # 刀具：三德刀、菜切刀、水果刀是不同的刀；只寫「菜刀」「廚刀」的是 C 類（有寫哪一種刀時以那個為準）
+    ("santoku", "B", ["三德廚刀", "三德刀", "三德"]),
+    ("nakiri", "B", ["菜切廚刀", "菜切刀", "菜切"]),
+    ("chef_knife", "B", ["主廚刀", "牛刀"]),
+    ("fruit_knife", "B", ["水果刀", "蔬果刀", "削皮刀"]),
+    ("bread_knife", "B", ["麵包刀"]),
+    ("cleaver", "B", ["剁刀", "骨刀", "片刀", "中華刀"]),
+    ("knife_set", "B", ["刀具組", "刀組", "刀具套組"]),
+    ("knife", "C", ["菜刀", "廚刀", "料理刀", "萬用刀"]),
     ("toothbrush_head", "A", ["刷頭", "替換刷頭"]),
     ("toothbrush_holder", "A", ["電動牙刷架", "牙刷架", "牙刷座", "牙刷收納", "牙刷消毒"]),
     ("toothbrush", "B", ["電動牙刷", "音波牙刷", "聲波牙刷", "牙刷"]),
@@ -152,7 +166,7 @@ def brand_forms(brand: str) -> set:
 
 
 def norm(s: str) -> str:
-    s = unicodedata.normalize("NFKC", s or "").lower()
+    s = unicodedata.normalize("NFKC", s or "").lower().replace("銹", "鏽")
     s = re.sub(r"[【】\[\]（）()「」『』<>《》|｜/\\,，、:：!！?？~～*★☆♥❤#＃+]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
@@ -187,8 +201,13 @@ def specs(s: str) -> dict:
     for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
     # 「1.6kgx6」「500ml*24」的 x6 是幾入（箱購 6 包 vs 3 包不是同一個商品）
-    for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆)\s*[x*×]\s*(\d{1,3})(?!\d)", n):
+    for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆|包|袋|盒|罐|瓶)\s*[x*×]\s*(\d{1,3})(?!\d)", n):
         d.setdefault("入", set()).add(float(v))
+    # 行動電源只寫「10000」沒寫 mAh
+    if "mah" not in d and "powerbank" in categories(s):
+        caps = {float(v) for v in re.findall(r"(?<![\d.])(\d{4,5})(?![\d.]|\s*(?:w|元|mah|ma\b))", n) if 2000 <= int(v) <= 50000}
+        if caps:
+            d["mah"] = caps
     # 儲存裝置的「64G」是 64GB，不是 64 公克
     if "g" in d and (d.keys() & {"gb", "tb"} or categories(s).keys() & {"storage", "phone", "tablet", "laptop"}):
         caps = {v for v in d["g"] if v >= 1 and (int(v) & (int(v) - 1)) == 0 and v == int(v)}
@@ -227,7 +246,8 @@ def clean_name(s: str) -> str:
 # ---------- 屬性：材質、款式、性別（沒有品牌時靠這些找相同的東西）----------
 MATERIALS = ["純棉", "棉麻", "亞麻", "羊毛", "羊絨", "喀什米爾", "聚酯", "尼龍", "萊卡", "天絲", "莫代爾", "牛仔", "丹寧",
              "燈芯絨", "真皮", "皮革", "pu皮", "絲綢", "雪紡", "刷毛", "搖粒絨", "羽絨", "法蘭絨", "針織", "網眼",
-             "不鏽鋼", "鋁合金", "陶瓷", "玻璃", "矽膠", "塑膠", "木質", "實木", "竹"]
+             "不鏽鋼", "鋁合金", "陶瓷", "玻璃", "矽膠", "塑膠", "木質", "實木", "竹製", "竹纖維", "竹炭",
+             "大馬士革鋼", "鉬釩鋼", "高碳鋼", "碳鋼", "粉末鋼", "鈦合金"]
 # 同一組裡的字互相衝突（素面 vs 條紋、長袖 vs 短袖），不同組不衝突
 STYLE_GROUPS = [
     ["素面", "素色", "條紋", "格紋", "印花", "圖案", "刺繡", "迷彩", "碎花", "點點", "字母", "卡通"],
@@ -531,6 +551,11 @@ def classify(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str, 
     return s, note, "same"
 
 
+def _color_text(n: str) -> str:
+    # 「藍牙」的藍、「咖啡豆」的咖啡不是顏色
+    return re.sub(r"藍[牙芽]|咖啡(?!色)", "", n)
+
+
 def _score(orig: dict, cand_title: str, cand_price=None):
     o_name = orig.get("name", "")
     notes = []
@@ -589,8 +614,8 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         s = min(1.0, s + 0.05 * min(shared, 3))
 
     # 「藍牙」「藍芽」的藍不是顏色
-    o_col = {c for c in COLORS if c in re.sub(r"藍[牙芽]", "", on)}
-    c_col = {c for c in COLORS if c in re.sub(r"藍[牙芽]", "", cn)}
+    o_col = {c for c in COLORS if c in _color_text(on)}
+    c_col = {c for c in COLORS if c in _color_text(cn)}
     o_col.discard("鈦"); c_col.discard("鈦")
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
@@ -603,6 +628,10 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         notes.append(t("n_version"))
 
     os_, cs = specs(o_name), specs(cand_title)
+    # 一邊寫「225g x4包」、另一邊只寫「225g/包」：另一邊是 1 包
+    for a_, b_ in ((os_, cs), (cs, os_)):
+        if "入" in a_ and "入" not in b_ and (a_.keys() & b_.keys() & {"g", "ml"}):
+            b_["入"] = {1.0}
     diff = [u for u in os_ if u in cs and not (os_[u] & cs[u])]
     before_spec = s
     if diff:
@@ -610,6 +639,13 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         cap = all(u in CAPACITY_UNITS for u in diff)
         notes.append(t("n_capacity" if cap else "n_spec", s="、".join(
             "/".join(_fmt_spec(v, u) for v in sorted(cs[u])) for u in diff)))
+
+    # 原商品標題裡的英文系列名（例如 PISCES、LAUNCH）對方沒有：最多算「相近」
+    series = {w for w in re.findall(r"(?<![a-z0-9])[a-z]{4,}(?![a-z0-9])", on)
+              if w not in GENERIC_LATIN and w not in VARIANTS and not categories(w) and w not in forms}
+    if series and not model_hit and not any(w in cn for w in series) and s >= 0.7:
+        s = 0.69
+        notes.append(t("n_series"))
 
     o_cat, c_cat = main_category(o_name), main_category(cand_title)
     cat_diff = bool(o_cat and c_cat and not (o_cat & c_cat))

@@ -51,3 +51,4 @@ for seed in SEEDS:
                                for x in res["offers"]], "reasons": res["link_reasons"]})
         time.sleep(1)
 json.dump({"cases": out, "rec": REC}, open("probe_data.json", "w", encoding="utf-8"), ensure_ascii=False)
+# fix check

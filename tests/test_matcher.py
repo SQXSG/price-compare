@@ -137,6 +137,28 @@ def test_probe_1211():
     assert "顏色" not in s1.__class__.__name__ and "顏色" not in n1  # 藍牙的「藍」不是顏色
 
 
+def test_probe_1211_b():
+    # 「0.5ms」「144Hz」不是型號：不同型號的螢幕不能算完全相同
+    o = {"name": "27B36XE 電腦螢幕 27吋 144Hz FHD 0.5ms IPS 護眼螢幕 電競螢幕", "price": 2788, "brand": ""}
+    assert M.model_codes(o["name"]) == {"27b36xe"}
+    assert M.classify(o, "PHILIPS 飛利浦 27M2N2500NF 27型IPS 2K 144Hz電競螢幕", 3888)[0] < 0.45
+    assert M.classify(o, "AOC 27B36XE 27型 IPS FHD 144Hz 電競螢幕(0.5ms/HDMI)", 2677)[0] >= 0.7
+    # 咖啡豆 225g x4包 vs 單包；「咖啡」不是顏色；濾掛式不是咖啡豆
+    o = {"name": "冠軍監修(甘醇橙香/蜜柑堅果/醇香果調)咖啡豆(225g/包)x4包", "price": 799, "brand": ""}
+    s, n, k = M.classify(o, "冠軍監修(蜜柑堅果/甘醇橙香/醇香果調)咖啡豆 225g/包", 288)
+    assert k.startswith("variant") and "顏色" not in n, (s, n, k)
+    assert M.classify(o, "UCC冠軍監修濾掛式咖啡系列(甘醇橙香/醇香果調)(10入/盒)", 245)[0] < 0.45
+    # 刀具：三德刀 vs 菜切刀、水果刀是不同種類；「佐竹」的竹不是材質；不同系列最多相近
+    o = {"name": "【佐竹產業】日本製 一體成型 PISCES不鏽鋼三德廚刀 17cm 三德刀/菜刀", "price": 599, "brand": ""}
+    assert M.core_query(o["name"]) == "三德廚刀"
+    assert M.classify(o, "【佐竹產業】日本製 一體成型 PISCES不鏽鋼菜切廚刀 16cm 菜刀", 699)[0] < 0.45
+    assert M.classify(o, "【佐竹產業】日本製 一體成型 PISCES不鏽鋼水果刀 13.5cm", 649)[0] < 0.45
+    assert M.materials("佐竹產業 三德刀") == set()
+    assert M.classify(o, "【佐竹產業】日本製 一體成型濃州正宗作 不鏽鋼三德廚刀 17cm 三德刀/菜刀", 800)[0] < 0.7
+    # 行動電源只寫 10000 也算 10000mAh
+    assert M.specs("自帶線行動電源 10000 口袋版") == {"mah": {10000.0}}
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
