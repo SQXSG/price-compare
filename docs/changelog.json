@@ -1,5 +1,44 @@
 [
   {
+    "version": "1.3.8",
+    "date": "2026-12-11",
+    "zh": [
+      "螢幕：先比刷新率（Hz）和解析度（HD／FHD／2K／4K），一樣的才算同類，再用尺寸分相同或相近；不同型號但規格一樣的列為「相近」；「0.5ms」「144Hz」不再被當成型號",
+      "咖啡豆：搜尋改用品牌＋產地＋烘焙度、產地＋風味；產地、烘焙度不同會寫在備註；咖啡豆、濾掛式、膠囊、即溶分開；「咖啡」不再被當成咖啡色",
+      "刀具：三德刀、菜切刀、中式菜刀、水果刀、主廚刀等刀型分開；長度差 3cm 以內算相近；比對產地和材質（大馬士革鋼、鉬釩鋼等）；「濃州正宗作」這類系列名不拿來搜尋",
+      "賣家常省略的單位也看得懂：行動電源「10000」= 10000mAh，螢幕「144」= 144Hz、「27型」= 27 吋",
+      "複合詞不拆開搜尋（例如咖啡機、手機支架、馬桶塞），不會只搜「咖啡」「馬桶」；新增咖啡機、馬桶塞、馬桶刷、螢幕護目鏡等種類",
+      "其他修正：咖啡豆 225g×4 包和單包分開；「佐竹」的竹不再被當成竹子材質；價格高很多的備註改成「可能是不同等級、多入組或套組」"
+    ],
+    "en": [
+      "Monitors: refresh rate (Hz) and resolution (HD/FHD/2K/4K) are compared first, then size decides same vs similar; other models with the same specs are listed as similar; \"0.5ms\" and \"144Hz\" are no longer taken as model numbers",
+      "Coffee beans: searches use brand + origin + roast and origin + flavor; different origin or roast is noted; beans, drip bags, capsules and instant are kept apart; \"咖啡\" is no longer read as the color brown",
+      "Knives: santoku, nakiri, Chinese cleaver, fruit and chef knives are kept apart; lengths within 3cm count as similar; origin and steel (Damascus, Mo-V…) are compared; series names are not searched",
+      "Units sellers leave out are understood: power bank \"10000\" = 10000mAh, monitor \"144\" = 144Hz, \"27型\" = 27 inch",
+      "Compound words are not split when searching (coffee machine, phone holder, toilet plunger); new types such as coffee machine, plunger, toilet brush and screen filter",
+      "Other fixes: 225g×4 coffee packs vs single packs; \"佐竹\" no longer read as bamboo; much pricier note reworded"
+    ],
+    "vi": [
+      "Màn hình: so tần số quét (Hz) và độ phân giải (HD/FHD/2K/4K) trước, rồi dùng kích thước để phân biệt giống hay tương tự; mẫu khác cùng thông số được xếp là tương tự; \"0.5ms\", \"144Hz\" không còn bị coi là mã mẫu",
+      "Hạt cà phê: tìm theo thương hiệu + xuất xứ + độ rang và xuất xứ + hương vị; ghi chú khi khác xuất xứ hoặc độ rang; tách hạt, túi lọc, viên nén, hòa tan; \"咖啡\" không còn bị hiểu là màu nâu",
+      "Dao: tách dao santoku, nakiri, dao Trung Hoa, dao gọt trái cây, dao đầu bếp; dài chênh trong 3cm là tương tự; so xuất xứ và loại thép (Damascus, Mo-V…); không tìm theo tên dòng",
+      "Hiểu các đơn vị người bán hay bỏ: sạc dự phòng \"10000\" = 10000mAh, màn hình \"144\" = 144Hz, \"27型\" = 27 inch",
+      "Không tách từ ghép khi tìm (máy pha cà phê, giá đỡ điện thoại, dụng cụ thông bồn cầu); thêm loại máy pha cà phê, thông bồn cầu, chổi bồn cầu, kính lọc màn hình",
+      "Sửa khác: gói cà phê 225g×4 và gói lẻ được tách; \"佐竹\" không còn bị hiểu là tre; đổi ghi chú khi giá cao hơn nhiều"
+    ],
+    "short": {
+      "zh": [
+        "搜索優化"
+      ],
+      "en": [
+        "Search improvements"
+      ],
+      "vi": [
+        "Tối ưu tìm kiếm"
+      ]
+    }
+  },
+  {
     "version": "1.3.7",
     "date": "2026-12-11",
     "zh": [
