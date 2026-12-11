@@ -25,7 +25,7 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
             # 日用品的系列名稱：同品牌同規格，但厚度、觸感不同就是不同商品（例如五月花「厚棒」vs「新柔韌」）
             "厚棒", "加厚", "超厚", "柔韌", "舒敏", "超柔", "極柔", "柔膚", "輕柔", "細柔", "超吸", "無香", "抗菌",
             "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
-NOT_MODEL = re.compile(r"x\d+|\d+x\d*|\d+[a-z]{1,2}\d*x\d+"
+NOT_MODEL = re.compile(r"x\d+|\d+x\d*|[\d.]+[a-z]{1,3}\d*[x*]\d+[a-z入包盒瓶罐]*"
                        # 介面、標準不是型號（USB3.2、Gen1、WiFi6、藍牙5.0、DDR4、PD3.0、4K、5G）
                        r"|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
 
@@ -76,7 +76,17 @@ CATEGORIES = [
     ("shoes", "B", ["球鞋", "運動鞋", "休閒鞋", "皮鞋", "拖鞋", "涼鞋", "靴子", "帆布鞋", "跑鞋", "慢跑鞋"]),
     ("hat", "B", ["帽子", "棒球帽", "漁夫帽", "毛帽"]),
     # 日用品
-    ("bottle", "B", ["保溫瓶", "保溫杯", "水壺", "水瓶", "隨行杯", "保冰杯"]),
+    ("bottle", "B", ["保溫瓶", "保溫杯", "保溫壺", "保冷壺", "燜燒罐", "水壺", "水瓶", "隨行杯", "保冰杯"]),
+    ("toothbrush_head", "A", ["刷頭", "替換刷頭"]),
+    ("toothbrush", "B", ["電動牙刷", "音波牙刷", "聲波牙刷", "牙刷"]),
+    ("toothpaste", "B", ["牙膏"]),
+    ("detergent", "B", ["洗衣精", "洗衣液", "洗衣凝露", "濃縮洗衣精"]),
+    ("laundry_powder", "B", ["洗衣粉", "洗衣皂粉", "皂粉", "粉體"]),
+    ("laundry_pod", "B", ["洗衣球", "洗衣膠囊", "洗衣凝珠"]),
+    ("softener", "B", ["柔軟精", "衣物柔軟"]),
+    ("dish_soap", "B", ["洗碗精", "洗潔精"]),
+    ("shampoo", "B", ["洗髮精", "洗髮乳", "潤髮乳", "護髮乳"]),
+    ("body_wash", "B", ["沐浴乳", "沐浴露", "沐浴精"]),
     ("tissue", "B", ["衛生紙", "面紙", "抽取式", "廚房紙巾", "濕紙巾"]),
     # 家電：同品牌的吹風機和電風扇不是同一種東西
     ("hairdryer", "B", ["吹風機", "負離子吹風機"]),
@@ -311,7 +321,20 @@ def guess_brand(product: dict) -> str:
         if not NO_BRAND.search(n) and not any(w in n for w in NOISE) and not SHOP_TAG.search(n) \
                 and not categories(cand) and not SPEC_RE.search(n) and not re.search(r"\d", n):
             return cand
-    return ""
+    return latin_lead(name)
+
+
+def latin_lead(name: str) -> str:
+    """標題開頭的英文字（後面接中文）多半是品牌：「itop 機械真空吸盤手機支架」「Raku 真空吸盤…」。
+    介面、規格、型號（USB、Type-C、W280NB）不算。"""
+    m = re.match(r"\s*([A-Za-z][A-Za-z&'\-]{1,14})(?:\s+[A-Za-z][A-Za-z&'\-]{1,14})?\s*(?=[\u4e00-\u9fff])",
+                 strip_tags(name))
+    if not m:
+        return ""
+    w = m.group(1).lower()
+    if w in GENERIC_LATIN or w in VARIANTS or categories(w) or SHOP_TAG.search(w) or NO_BRAND.search(w) or len(w) < 3:
+        return ""
+    return m.group(1)
 
 
 def key_spec(name: str) -> str:

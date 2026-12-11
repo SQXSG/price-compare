@@ -62,7 +62,9 @@ def test_link_reasons():
     saved = dict(shops.SHOPS)
     shops.SHOPS.clear()
     shops.SHOPS["東森購物"] = (lambda q: [{"site": "東森購物", "title": "完全不同的東西 衛生紙", "price": 99.0,
-                                          "url": "https://www.etmall.com.tw/i/1"}], "etmall.com.tw")
+                                          "url": "https://www.etmall.com.tw/i/1"},
+                                         {"site": "東森購物", "title": "創見 隨身碟 64GB 便宜", "price": 50.0,
+                                          "url": "https://www.etmall.com.tw/i/2"}], "etmall.com.tw")
     shops.SHOPS["PChome 24h"] = (lambda q: [], "pchome")
     page = {"url": "https://x.example/p", "title": "SanDisk Ultra USB 3.0 隨身碟 64GB", "html": "",
             "jsonld": [{"@type": "Product", "name": "SanDisk Ultra USB 3.0 隨身碟 64GB", "offers": {"price": "300"}}],
@@ -75,7 +77,9 @@ def test_link_reasons():
     assert r["link_reasons"] == {"東森購物": "nomatch", "博客來": "none"}, r["link_reasons"]
     assert set(r["search_links"]) == {"東森購物", "博客來"}
     # 沒有相符的商品時，照樣列出搜到的結果（標示「其他搜尋結果」，備註寫哪裡不同）
-    assert [o["group"] for o in r["offers"]] == ["other"] and r["offers"][0]["note"]
+    # 不同種類的東西（衛生紙）不列
+    assert [o["group"] for o in r["offers"]] == ["other"] and r["offers"][0]["note"], r["offers"]
+    assert r["offers"][0]["url"].endswith("/i/2")
 
 
 def test_site_lists_consistent():

@@ -44,6 +44,7 @@ for seed in SEEDS:
         for x in sorted(res["offers"], key=lambda x: (x.get("group") == "variant", x["site"])):
             print(f"   [{x['match']}] {x['site']} ${x.get('price')}  {x['title'][:60]}  | {x.get('note','')}")
         print("  沒結果：", res["link_reasons"])
+        print("  錯誤紀錄：", [l for l in logs if "東森" in l or "Error" in l or "失敗" in l])
         out.append({"seed": seed, "orig": o, "prod": {k: prod[k] for k in ("name", "price", "brand", "model")},
                     "queries": matcher.build_queries(prod), "summary": res["summary"],
                     "offers": [{k: x.get(k) for k in ("site", "title", "price", "match", "group", "note", "url", "unit_price", "unit_pct")}

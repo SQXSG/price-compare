@@ -107,6 +107,21 @@ def test_split_queries_and_relations():
     assert cls(p, "SanDisk 64GB microSD 記憶卡", 300)[0] < SIMILAR
 
 
+
+def test_probe_1211():
+    # 1.6kgx6 是數量，不是型號：洗衣粉不能因為「1.6kgx6」就算完全相同
+    assert M.model_codes("超濃縮洗衣精補充包_箱購1.6kgx6(多款任選)") == set()
+    p = {"name": "白蘭 含熊寶貝馨香精華超濃縮洗衣精補充包_箱購1.6kgx6(多款任選)", "price": 479, "brand": ""}
+    assert M.classify(p, "水晶肥皂洗衣粉體1.6kgX6盒", 928)[0] < 0.45
+    # 開頭的英文字當品牌：別的品牌同種類 → 同類商品，不是相近
+    p = {"name": "itop 機械真空吸盤手機支架 720度三軸旋轉折疊 汽車用磁吸手機架", "price": 379, "brand": ""}
+    assert M.guess_brand(p) == "itop"
+    assert M.classify(p, "Raku 真空吸盤手機支架 多角度折疊伸縮 汽車用磁吸手機架", 159)[2] == "samecat"
+    assert M.guess_brand({"name": "USB 讀卡機"}) == "" and M.guess_brand({"name": "W280NB PRO 藍牙耳機"}) == ""
+    # 沒有種類時不要用「line friends」當核心詞
+    assert M.core_query("LINE FRIENDS 莎莉限定聯名音波電動牙刷 HX2482") == "電動牙刷"
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
