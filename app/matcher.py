@@ -84,6 +84,7 @@ CATEGORIES = [
     ("shoes", "B", ["球鞋", "運動鞋", "休閒鞋", "皮鞋", "拖鞋", "涼鞋", "靴子", "帆布鞋", "跑鞋", "慢跑鞋"]),
     ("hat", "B", ["帽子", "棒球帽", "漁夫帽", "毛帽", "老帽", "鴨舌帽"]),
     ("jewelry", "B", ["項鍊", "項鏈", "手鍊", "手鏈", "耳環", "耳針", "耳夾", "戒指", "手環", "腳鍊"]),
+    ("nail_tool", "A", ["指甲銼", "磨甲片", "磨甲器", "指甲剪", "指甲刀", "甲面拋光"]),
     ("nail", "B", ["美甲貼片", "美甲貼", "穿戴甲", "指甲貼", "美甲片", "甲片"]),
     # 日用品
     ("bottle", "B", ["保溫瓶", "保溫杯", "保溫壺", "保冷壺", "燜燒罐", "水壺", "水瓶", "隨行杯", "保冰杯"]),
@@ -977,6 +978,11 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     # 型號、品牌、種類都一樣，其他也沒有不同：標題寫得再短也是同一個商品
     other_brand = find_brand(cand_title)
     if model_hit and (brand_hit or not forms or not other_brand) and not notes and (not o_cat or o_cat & c_cat):
+        s = max(s, 0.75)
+    # 商品名稱主體（「紅色系唯美短款美甲貼片」）整段一樣，後面只是少了賣家堆的關鍵字：算相同
+    head = next((w for w in clean_name(o_name).split(" ") if len("".join(CJK_RE.findall(w))) >= 6), "")
+    if (head and head in clean_name(cand_title) and (brand_hit or not forms)
+            and not notes and not near and (not o_cat or o_cat & c_cat) and not (oc and cc and not model_hit)):
         s = max(s, 0.75)
     if mon_match and not (forms and not brand_hit) and not cat_diff and not acc_hit:
         s = max(s, 0.5 if near else 0.6)  # 同尺寸排在前面

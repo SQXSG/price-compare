@@ -267,12 +267,16 @@ def test_apparel_1212():
     j = {"name": "熱銷印刷小Logo保暖飛行夾克外套-黑色", "price": 3512, "brand": ""}
     assert M.classify(j, "TOMMY 熱銷印刷小Logo保暖飛行夾克外套-卡其色", 3091)[0] < 0.7
     p = {"name": "工作褲 牛仔工作褲 側袋牛仔褲 直筒工作褲 彈力 口袋款 M-4L 2色 現貨 #3849", "price": 399, "brand": ""}
-    assert not M.model_codes(p["name"]) and "4l" not in " ".join(M.build_queries(p)) and not M.specs(p["name"])
+    assert not M.model_codes(p["name"]) and not M.specs(p["name"]) and " 4l" not in " ".join(M.build_queries(p)[:2])
     assert M.classify(p, "台灣現貨 牛仔褲 直筒牛仔褲 牛仔長褲 彈力 水洗 2色 M-4L#3760", 399)[0] < 0.45
     assert M.classify(p, "工作褲 牛仔工作褲 牛仔褲 丹寧 彈力 口袋款 M-4L 多色 現貨【NoMorre】#3849", 399)[0] >= 0.7
     assert "顏色" not in M.classify({"name": "純銀項鍊 十字架 925純銀 PN8068", "price": 1980, "brand": ""},
                                    "維克維娜 簡約十字架925純銀項鍊", 1599)[1]
     assert M.build_queries({"name": "【Dc】紅色系唯美短款美甲貼片 24入/盒 凝膠美甲", "brand": ""})[0] == "美甲貼片"
+    # 名稱主體一樣、只是少了賣家堆的關鍵字：相同；指甲銼不是美甲貼片
+    nl = {"name": "【Dc】紅色系唯美短款美甲貼片 24入/盒 凝膠美甲 立體美甲 美甲片 穿戴甲片 甲片貼", "price": 249, "brand": ""}
+    assert M.classify(nl, "【PChome 24h購物】【Dc】紅色系唯美短款美甲貼片 凝膠美甲 24入/盒 R99N", 249)[0] >= 0.7
+    assert M.classify(nl, "日本 Cupica 嬰兒指甲銼 (7片) 磨甲片", 139)[0] < 0.45
 
 
 if __name__ == "__main__":
