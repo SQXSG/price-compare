@@ -15,7 +15,7 @@ for name, (fn, dom) in list(shops.SHOPS.items()):
         return r
     shops.SHOPS[name] = (wrap, dom)
 
-SEEDS = ["菜刀", "小米 行動電源", "慢跑鞋 男", "咖啡豆", "27吋 螢幕", "咖啡機", "馬桶塞"]
+SEEDS = ["泡麵 箱購", "白米 3kg", "保久乳", "洋芋片", "烏龍茶葉", "綜合堅果", "鮪魚罐頭"]
 out = []
 for seed in SEEDS:
     origs = []
