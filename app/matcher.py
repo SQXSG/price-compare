@@ -18,7 +18,7 @@ UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|�
 SPEC_RE = re.compile(r"(\d+(?:\.\d+)?)\s*" + UNITS + r"(?![a-wyz])")  # 「90抽x10包」的 x 不算單位的一部分
 LATIN_RE = re.compile(r"[a-z0-9][a-z0-9\-./+]*[a-z0-9]|[a-z0-9]")
 CJK_RE = re.compile(r"[一-鿿]+")
-COLORS = ["黑", "白", "銀", "金色", "玫瑰金", "香檳金", "灰", "藍", "紅", "綠", "粉", "紫", "黃", "橘", "棕", "咖啡", "米色", "沙漠", "鈦",
+COLORS = ["黑", "白", "銀", "金色", "玫瑰金", "香檳金", "灰", "藍", "紅", "綠", "粉", "紫", "黃", "橘", "棕", "咖啡", "米色", "沙漠", "鈦", "卡其", "駝色", "杏色", "奶茶色", "酒紅", "軍綠", "墨綠",
           "black", "white", "silver", "gold", "gray", "grey", "blue", "red", "green", "pink", "purple"]
 VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", "neo", "fe", "x", "s", "e",
             "標準版", "豪華版", "旗艦版", "青春版", "輕量版",
@@ -27,7 +27,9 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
             "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|[\d.]+[a-z]{1,3}\d*[x*]\d+[a-z入包盒瓶罐]*"
                        # 介面、標準不是型號（USB3.2、Gen1、WiFi6、藍牙5.0、DDR4、PD3.0、4K、5G）
-                       r"|[\d.]+(ms|hz|mhz|ghz|fps|nits?|dpi|ppi|db|rpm|bit|mbps|gbps|cd)|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d(\.\d)?|pd\d{2,3}w|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
+                       r"|[\d.]+(ms|hz|mhz|ghz|fps|nits?|dpi|ppi|db|rpm|bit|mbps|gbps|cd)|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d(\.\d)?|pd\d{2,3}w|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+"
+                       # 衣服尺碼範圍（M-4L、S-XL、XS-2XL）不是型號
+                       r"|(?:\d?x{0,3}[sml]|\dl)[-~](?:\d?x{0,3}[sml]|\dl)")
 
 
 # 商品種類：同品牌、同輸出（例如 100W）時，行動電源和充電線的名稱很像，要先分清楚是哪一種東西。
@@ -80,7 +82,10 @@ CATEGORIES = [
     ("underwear", "B", ["內褲", "內衣", "胸罩", "發熱衣", "衛生衣"]),
     ("socks", "B", ["襪子", "短襪", "長襪", "船襪", "褲襪"]),
     ("shoes", "B", ["球鞋", "運動鞋", "休閒鞋", "皮鞋", "拖鞋", "涼鞋", "靴子", "帆布鞋", "跑鞋", "慢跑鞋"]),
-    ("hat", "B", ["帽子", "棒球帽", "漁夫帽", "毛帽"]),
+    ("hat", "B", ["帽子", "棒球帽", "漁夫帽", "毛帽", "老帽", "鴨舌帽"]),
+    ("jewelry", "B", ["項鍊", "項鏈", "手鍊", "手鏈", "耳環", "耳針", "耳夾", "戒指", "手環", "腳鍊"]),
+    ("nail_tool", "A", ["指甲銼", "磨甲片", "磨甲器", "指甲剪", "指甲刀", "甲面拋光"]),
+    ("nail", "B", ["美甲貼片", "美甲貼", "穿戴甲", "指甲貼", "美甲片", "甲片"]),
     # 日用品
     ("bottle", "B", ["保溫瓶", "保溫杯", "保溫壺", "保冷壺", "燜燒罐", "水壺", "水瓶", "隨行杯", "保冰杯"]),
     # 咖啡：咖啡豆、濾掛、膠囊、即溶是不同的東西
@@ -221,10 +226,14 @@ def _fmt_spec(v, u):
     return f"{v:g}{u.upper() if u in ('gb', 'mb', 'tb') else u}"
 
 
+_SIZE_RANGE = re.compile(r"(?<![a-z0-9])(?:\d?x{0,3}[sml]|\dl)\s*[-~]\s*(?:\d?x{0,3}[sml]|\dl)(?![a-z0-9])")
+
+
 def specs(s: str) -> dict:
     d = {}
     raw = unicodedata.normalize("NFKC", s or "")
     n = norm(re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), raw))
+    n = _SIZE_RANGE.sub(" ", n)  # 衣服尺碼範圍「M-4L」的 4L 不是 4 公升
     for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
     # 「麻醬麵*16/箱」「三入組」「兩罐」：中文、星號寫的數量
@@ -299,8 +308,9 @@ STYLE_GROUPS = [
     ["素面", "素色", "條紋", "格紋", "印花", "圖案", "刺繡", "迷彩", "碎花", "點點", "字母", "卡通"],
     ["長袖", "短袖", "無袖", "七分袖", "五分袖"],
     ["圓領", "v領", "高領", "立領", "翻領", "方領", "一字領"],
-    ["直筒", "寬褲", "窄管", "錐形", "喇叭", "修身", "寬鬆", "oversize"],
+    ["直筒", "寬褲", "窄管", "錐形", "喇叭", "修身", "寬鬆", "oversize", "落肩"],
     ["連帽", "無帽"],
+    ["人字拖", "洞洞鞋", "鯊魚拖", "一字拖"],
 ]
 _GENDER_M = re.compile(r"男(?!女)(款|裝|生|士|性|用|版|童)?")
 _GENDER_F = re.compile(r"(?<!男)女(款|裝|生|士|性|用|版|童)?")
@@ -319,9 +329,15 @@ GENERIC_LATIN = {"usb", "type", "typec", "led", "lcd", "wifi", "pd", "qc", "otg"
 CLOTHING = {"top", "outer", "bottom", "dress", "underwear", "socks", "shoes", "hat"}
 
 
+def article_codes(s: str) -> set:
+    """鞋子、衣服的數字貨號：「31015219」「310152-01」→ {"31015219", "31015201"}"""
+    n = unicodedata.normalize("NFKC", s or "")
+    return {a + b for a, b in re.findall(r"(?<![\d#.\-])(\d{6})[-\s]?(\d{2,3})(?![\d.]|\s*(?:元|cm|mm|g|ml))", n)}
+
+
 def styles(s: str) -> list:
     """每一組款式字裡找到的字（例如 [{"素面"}, {"短袖"}, set(), ...]）"""
-    n = norm(s)
+    n = norm(s).replace("夾腳拖", "人字拖")
     return [{w for w in g if w in n} for g in STYLE_GROUPS]
 
 
@@ -532,7 +548,7 @@ def latin_lead(name: str) -> str:
 
 def key_spec(name: str) -> str:
     """最能代表這個商品的規格（例如隨身碟的 64GB、行動電源的 10000mAh），原本的寫法。"""
-    n = norm(name)
+    n = _SIZE_RANGE.sub(" ", norm(name))
     found = {}
     for v, u in SPEC_RE.findall(n):
         found.setdefault(u, v)
@@ -746,7 +762,8 @@ def classify(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str, 
 
 def _color_text(n: str) -> str:
     # 「藍牙」的藍、「咖啡豆」的咖啡不是顏色
-    return re.sub(r"藍[牙芽]|咖啡(?!色)", "", n)
+    # 「925純銀」「K金」是材質不是顏色
+    return re.sub(r"藍[牙芽]|咖啡(?!色)|純銀|925銀|銀飾|銀(?=項鍊|項鏈|手鍊|手鏈|耳環|戒指|手環)|\d*k金|黃金|白金", "", n)
 
 
 def _score(orig: dict, cand_title: str, cand_price=None):
@@ -796,6 +813,27 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     if style_diff:
         s *= 0.75
         notes.append(t("n_style", s="、".join(style_diff)))
+    near0 = []
+    # 衣服、鞋子的貨號：Puma「310152-01」前 6 碼是鞋款、後 2 碼是配色；賣場貨號「#3849」
+    if (main_category(o_name) | main_category(cand_title)) & CLOTHING:
+        oa, ca = article_codes(o_name), article_codes(cand_title)
+        if oa and ca:
+            if oa & ca:
+                model_hit = True
+                s = min(1.0, s + 0.3)
+            elif {x[:6] for x in oa} & {x[:6] for x in ca}:
+                near0.append(t("n_colorway"))
+            else:
+                s *= 0.55
+                notes.append(t("n_model"))
+    oi, ci = set(re.findall(r"#\s?(\d{3,6})(?!\d)", o_name)), set(re.findall(r"#\s?(\d{3,6})(?!\d)", cand_title))
+    if oi and ci:
+        if oi & ci:
+            model_hit = True
+            s = min(1.0, s + 0.3)
+        elif not model_hit:
+            s *= 0.55
+            notes.append(t("n_model"))
     ow, cw = wear_style(o_name), wear_style(cand_title)
     if ow and cw and ow != cw:
         if "mixed" in (ow, cw):
@@ -821,6 +859,10 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
         notes.append(t("n_color"))
+        if (main_category(o_name) | main_category(cand_title)) & CLOTHING:
+            s = min(s, 0.69)  # 衣服鞋子換顏色：同款不同色，算「相近」
+    elif len(o_col) >= 2 and len(c_col) >= 2 and o_col != c_col and not model_hit and t("n_colorway") not in near0:
+        near0.append(t("n_colorway"))  # 黑灰 vs 黑白：配色不同
 
     ov = {t for t in LATIN_RE.findall(on) if t in VARIANTS} | {w for w in VARIANTS if not w.isascii() and w in on}
     cv = {t for t in LATIN_RE.findall(cn) if t in VARIANTS} | {w for w in VARIANTS if not w.isascii() and w in cn}
@@ -831,7 +873,7 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     os_, cs = specs(o_name), specs(cand_title)
     o_cat0, c_cat0 = main_category(o_name), main_category(cand_title)
     both = o_cat0 & c_cat0
-    near = []  # 不算「不同規格」，但最多只算「相近」的差異（螢幕尺寸、刀長差一點）
+    near = near0  # 不算「不同規格」，但最多只算「相近」的差異（螢幕尺寸、刀長差一點）
     mon_match = False
     if both & {"monitor"}:
         # 刷新率、解析度都寫了而且一樣：就算型號不同也是「相近」的螢幕
@@ -937,8 +979,23 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     other_brand = find_brand(cand_title)
     if model_hit and (brand_hit or not forms or not other_brand) and not notes and (not o_cat or o_cat & c_cat):
         s = max(s, 0.75)
+    # 商品名稱主體（「紅色系唯美短款美甲貼片」）整段一樣，後面只是少了賣家堆的關鍵字：算相同
+    head = next((w for w in clean_name(o_name).split(" ") if len("".join(CJK_RE.findall(w))) >= 6), "")
+    if (head and head in clean_name(cand_title) and (brand_hit or not forms)
+            and not notes and not near and (not o_cat or o_cat & c_cat) and not (oc and cc and not model_hit)):
+        s = max(s, 0.75)
     if mon_match and not (forms and not brand_hit) and not cat_diff and not acc_hit:
         s = max(s, 0.5 if near else 0.6)  # 同尺寸排在前面
+    if not forms and not oc and not model_hit and s >= 0.7 and len(clean_name(o_name).replace(" ", "")) <= 8:
+        # 「厚底 運動拖鞋」這種很短、沒品牌沒型號的名稱：同類商品很多，不能說是同一款
+        s = 0.69
+        notes.append(t("n_generic"))
+    if both & CLOTHING and not model_hit and not brand_hit:
+        # 原商品寫了領口、版型（圓領、落肩、直筒），對方沒寫：可能是別款，最多算「相近」
+        miss = [sorted(o)[0] for o, c in zip(ost[1:4], cst[1:4]) if o and not c]
+        if miss:
+            near.append(t("n_style_missing", s="、".join(miss)))
+            notes.append(near[-1])
     if near or (mon_match and not model_hit):
         s = min(s, 0.69)
     # 備註開頭寫出「哪些地方相同」：完全相同 / 品牌相同、型號相同、種類相同、容量相同…
@@ -954,7 +1011,7 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         same_parts.append("capacity" if all(u in CAPACITY_UNITS for u in shared) else "spec")
     if mon_match and "spec" not in same_parts:
         same_parts.append("spec")
-    if o_col and c_col and o_col & c_col:
+    if o_col and c_col and o_col & c_col and t("n_colorway") not in near:
         same_parts.append("color")
     if om and cm and om & cm:
         same_parts.append("material")
