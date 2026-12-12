@@ -279,6 +279,18 @@ def test_apparel_1212():
     assert M.classify(nl, "日本 Cupica 嬰兒指甲銼 (7片) 磨甲片", 139)[0] < 0.45
 
 
+def test_viral_1213():
+    lb = {"name": "Labubu x Pronounce 公仔 小米蘭 潮流 潮玩 拉布布 PPMT-2409-0080", "price": 3980, "brand": ""}
+    assert M.guess_brand(lb) != "小米" and not any(q.endswith(" x") or "小米 " in q for q in M.build_queries(lb))
+    assert M.main_category("Chocozen 杜拜開心果巧克力 65g") == {"chocolate"} and M.main_category("巧克力開心果 200g") == {"nuts"}
+    assert M.build_queries({"name": "Booster MINI 2肌肉放鬆強力迷你筋膜槍", "brand": ""})[0] != "迷你"
+    d = {"name": "HD17 Supersonic r 精準造型 輕量吹風機 雲霧紫", "price": 14900, "brand": ""}
+    s1, n1, _ = M.classify(d, "HD17 Supersonic r 精準造型 輕量吹風機 雲霧紫【福利品】", 8999)
+    assert s1 < 0.7 and "福利品" in n1
+    assert M.classify(d, "【超值福利品】Dyson Supersonic r HD17 精準造型 輕量吹風機 粉霧玫瑰", 8999)[0] < 0.7
+    assert M.classify(d, "Dyson Supersonic r HD17 精準造型 輕量吹風機 雲霧紫", 14900)[0] >= 0.7
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

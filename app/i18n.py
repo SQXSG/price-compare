@@ -238,6 +238,7 @@ T = {
     "n_brand": ("品牌可能不同", "brand may differ", "có thể khác hãng"),
     "n_color": ("顏色不同", "different color", "khác màu"),
     "n_style_missing": ("對方沒寫：{s}", "not mentioned: {s}", "không ghi: {s}"),
+    "n_condition": ("商品狀況不同：{s}", "different condition: {s}", "tình trạng khác: {s}"),
     "n_colorway": ("配色不同", "different colorway", "phối màu khác"),
     "n_generic": ("原商品名稱太簡短，無法確認是同一款", "original title too short to confirm the same item", "tên gốc quá ngắn, không xác nhận được cùng mẫu"),
     "n_version": ("版本可能不同", "version may differ", "có thể khác phiên bản"),
