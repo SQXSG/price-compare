@@ -89,7 +89,8 @@ def test_clothing_attributes():
 
 def test_bundle_note():
     o = {"name": "M331 無線靜音滑鼠(黑)", "brand": "Logitech", "price": 599}
-    assert "多入" in cls(o, "M331 無線靜音滑鼠(黑) 5入組", 3412)[1]
+    n = cls(o, "M331 無線靜音滑鼠(黑) 5入組", 3412)[1]
+    assert "多入" in n or "5入" in n, n
 
 
 
@@ -232,6 +233,21 @@ def test_food_1212_b():
         s, notes, _ = M.classify(r, c, 400)
         assert s < 0.7 and "品種不同" in notes, (c, s, notes)
     assert M.classify(r, "【禾掌屋】鴨間稻有機越光白米3kg", 490)[0] >= 0.7
+
+
+def test_student_1212():
+    o = {"name": "日本阿發軟墊a-gel第4代自動旋轉不斷芯KURU TOGA自動鉛筆M5-858GG(0.5mm筆芯)", "price": 378, "brand": ""}
+    assert M.main_category(o["name"]) == {"pen"} and M.main_category("自動鉛筆筆芯 0.5mm HB") == {"refill"}
+    b = "大學生通勤商務書包 抗震減壓透氣背墊 防刮防潑水雙肩包 大容量多隔層 17吋平板筆電後背包"
+    assert M.main_category(b) == {"bag"} and "平板" not in M.build_queries({"name": b, "brand": ""})[0]
+    m = {"name": "MONO CT-CX 大容量修正帶 12米長 (CX4/CX5/CX6 )", "price": 130, "brand": ""}
+    assert "cx4" not in M.build_queries(m)
+    assert M.classify(m, "馬自達昂克賽拉翻毛皮檔位套CX4/CX5檔把套CX8檔桿套", 258)[0] < 0.45
+    assert M.classify(m, "TOMBOW蜻蜓 MONO CT-CX 大容量修正帶 12米長(CX4/CX5/CX6 三種可選)", 98)[0] >= 0.7
+    assert M.main_category("大開口大容量筆袋 多功能鉛筆盒 修正帶/長尺收納") == {"pencil_case"}
+    p = {"name": "B5活頁紙(大格內頁)26孔/80頁(DALL08008)", "price": 63, "brand": ""}
+    assert "10入" in M.classify(p, "【10入組】Double A B5活頁紙26孔/80頁(大格內頁)", 680)[1]
+    assert "60頁" in M.classify(p, "B5可撕式活頁紙26孔/60頁(1包)", 65)[1]
 
 
 if __name__ == "__main__":

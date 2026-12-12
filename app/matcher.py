@@ -14,7 +14,7 @@ NOISE = [
 ACCESSORY = ["保護殼", "保護套", "保護貼", "玻璃貼", "手機殼", "殼", "皮套", "收納", "充電線", "傳輸線",
              "替換", "耳塞", "耳套", "貼膜", "支架", "轉接", "配件", "掛繩", "清潔", "包膜", "濾網", "濾芯",
              "case", "cover", "滑鼠墊", "腕托", "鍵帽", "保護膜", "底座", "收納包", "副廠", "相容", "適用"]
-UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|瓶|盒|袋|件|組|代|抽|張|捲|公升|毫升|公克|公斤)"
+UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|瓶|盒|袋|件|組|代|抽|頁|張|捲|公升|毫升|公克|公斤)"
 SPEC_RE = re.compile(r"(\d+(?:\.\d+)?)\s*" + UNITS + r"(?![a-wyz])")  # 「90抽x10包」的 x 不算單位的一部分
 LATIN_RE = re.compile(r"[a-z0-9][a-z0-9\-./+]*[a-z0-9]|[a-z0-9]")
 CJK_RE = re.compile(r"[一-鿿]+")
@@ -65,6 +65,10 @@ CATEGORIES = [
     # 文具
     ("pen", "B", ["中性筆", "原子筆", "鋼珠筆", "擦擦筆", "鋼筆", "自動鉛筆", "鉛筆", "螢光筆", "麥克筆", "簽字筆", "彩色筆", "白板筆"]),
     ("refill", "A", ["筆芯", "替芯", "補充芯", "墨水管"]),
+    ("pencil_case", "A", ["筆袋", "鉛筆盒", "文具盒", "筆盒"]),
+    ("bag", "A", ["後背包", "雙肩包", "書包", "電腦包", "筆電包", "通勤包", "側背包", "托特包"]),
+    ("calculator", "B", ["工程型計算機", "工程計算機", "計算機"]),
+    ("desk_lamp", "B", ["檯燈", "台燈", "桌燈", "臺燈"]),
     ("notebook_paper", "B", ["筆記本", "筆記簿", "活頁紙", "活頁本", "便利貼", "便條紙", "記事本"]),
     ("eraser", "B", ["橡皮擦", "修正帶", "修正液", "立可帶"]),
     ("stationery", "B", ["剪刀", "膠帶", "口紅膠", "膠水", "釘書機", "尺", "筆袋", "鉛筆盒", "資料夾", "文件夾"]),
@@ -137,6 +141,9 @@ def categories(s: str) -> dict:
     """找出標題裡的商品種類 {種類: 等級}。長的字先比，「滑鼠墊」不會被當成「滑鼠」。
     「適用 XXX」「for XXX」後面的字是說給誰用，不算這個商品的種類。"""
     n = _FOR_RE.sub(" ", norm(s))
+    # 「自動鉛筆(0.5mm筆芯)」的筆芯是在說規格；「自動鉛筆筆芯」才是筆芯
+    if re.search(r"(?:筆|pen|pencil)", n) and not re.search(r"(?:筆|鉛筆)\s*(?:用)?\s*(?:筆芯|替芯|補充芯)", n):
+        n = re.sub(r"[\d.]+\s*mm\s*筆芯|筆芯\s*[\d.]+\s*mm", " ", n)
     found = {}
     for w, c, lv in _CAT_WORDS:
         if w.isascii():
@@ -301,7 +308,7 @@ _UNISEX = re.compile(r"男女|中性(?!筆)|unisex|情侶")
 NO_BRAND = re.compile(r"無品牌|no ?brand|mit|台灣製|台灣製造|自有品牌|副廠|通用")
 # 「容量」類的單位：同品牌同種類只差這些，就是同一款的不同容量
 CAPACITY_UNITS = ["gb", "tb", "mb", "mah", "ml", "毫升", "l", "公升", "g", "公克", "kg", "公斤", "oz",
-                  "抽", "入", "片", "顆", "包", "罐", "瓶", "盒", "袋", "張", "捲"]
+                  "抽", "入", "片", "顆", "包", "罐", "瓶", "盒", "袋", "張", "捲", "頁"]
 SPEC_PRIORITY = ["tb", "gb", "mah", "w", "吋", "寸", "ml", "毫升", "l", "公升", "kg", "公斤", "g", "公克", "mm", "cm",
                  "抽", "入", "片", "顆", "包", "罐", "瓶", "件", "組"]
 
@@ -587,7 +594,7 @@ def domain_queries(name: str, brand: str) -> list:
         out += [" ".join(x for x in (size, hz, res, "螢幕") if x), " ".join(x for x in (hz, res, "螢幕") if x)]
     elif cats & COFFEE:
         n = norm(name)
-        org = sorted(origins(name), key=lambda o: (n.find(o) < 0, -len(o)))[:2]
+        org = sorted(origins(name), key=lambda o: (n.find(o) < 0, -len(o), o in ("衣索比亞", "印尼", "牙買加"), o))[:2]  # 產區（耶加雪菲）比國家優先
         rs = next((w for k, ws in ROASTS if k == roast(name) for w in ws if w in n), "")
         fl = [f for f in FLAVORS if f in n][:2]
         out += [" ".join(x for x in [b] + org[:1] + [rs, cat] if x), " ".join(x for x in org[:1] + fl + [cat] if x)]
@@ -621,7 +628,9 @@ def build_queries(product: dict) -> list:
             # 只用型號搜：有些賣家標題沒寫品牌
             raw = [w for w in LATIN_RE.findall(norm(name)) if re.sub(r"[\-./]", "", w) in codes]
             if raw:
-                qs.append(max(raw, key=len))
+                m = max(raw, key=len)
+                # 很短的型號（cx4）單獨搜會撞到別的東西：加上種類
+                qs.append(f"{m} {cat}" if len(m) <= 4 and cat else m)
         if cat:
             # 衣服、鞋子：男女款不同就是不同商品，搜尋時一起帶上
             g = gender(name) if main_category(name) & CLOTHING else ""
@@ -756,6 +765,12 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     oc = model_codes(o_name) | (model_codes(orig.get("model", "")) if isinstance(orig.get("model"), str) else set())
     cc = model_codes(cand_title)
     model_hit = bool(oc & cc)
+    if model_hit and all(len(c) <= 4 for c in oc & cc):
+        # 「CX4」這種很短的型號很常撞名（修正帶 CX4 vs 汽車 CX4）：種類也要一樣才算
+        mo, mc_ = main_category(o_name), main_category(cand_title)
+        if mo and not (mo & mc_):
+            model_hit = False
+            cc = cc - oc
     if oc:
         if model_hit:
             s = min(1.0, s + 0.35)
@@ -865,6 +880,11 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     for a_, b_ in ((os_, cs), (cs, os_)):
         if "入" in a_ and not (b_.keys() & COUNT_KEYS) and (a_.keys() & b_.keys() & {"g", "ml"}):
             b_["入"] = {1.0}
+        elif a_ is cs and (cs.keys() & COUNT_KEYS) and not (os_.keys() & COUNT_KEYS) \
+                and max(max(cs[k]) for k in cs.keys() & COUNT_KEYS) > 1 and re.search(r"\d+\s*(?:入|包)\s*組|[(（]\s*\d+\s*(?:入|包)\s*[)）]", cand_title):
+            # 原商品沒寫數量、對方寫「【10入組】」「(15包)」：原商品當成 1 包
+            k = sorted(cs.keys() & COUNT_KEYS)[0]
+            os_[k] = {1.0}
     # 「16/箱」vs「40包/箱」、「3罐」vs「3入」：兩邊數量的寫法不同時，當成同一種「入」來比
     ok_, ck_ = os_.keys() & COUNT_KEYS, cs.keys() & COUNT_KEYS
     if ok_ and ck_ and not (ok_ & ck_):
