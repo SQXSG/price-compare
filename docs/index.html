@@ -112,6 +112,46 @@
   .pay { display: inline-block; background: var(--pay); color: #fff; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; vertical-align: middle; margin-left: 8px; }
   .note { border-left: 4px solid var(--pay); background: var(--note); padding: 10px 14px; border-radius: 4px; }
   .tip { border-left: 4px solid var(--c); background: var(--tipbg); padding: 10px 14px; border-radius: 4px; }
+  /* ---- 時間軸版面：步驟用左邊的線串起來，圖文並排，重點用提示框 ---- */
+  :root { --dot: var(--c); --dotring: var(--page); }
+  html[data-theme="dark"] { --dot: #4f74b8; }
+  section h2 { font-size: 28px; margin-bottom: 6px; }
+  section .wrap > p:first-of-type:not(.tip):not(.note) { color: var(--mut); font-size: 17px; }
+  .tl { position: relative; padding-left: 50px; margin-top: 22px; counter-reset: st; }
+  .tl::before { content: ""; position: absolute; left: 18px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px;
+    background: linear-gradient(var(--dot), color-mix(in srgb, var(--dot) 35%, transparent)); }
+  .st { position: relative; margin-bottom: 30px; counter-increment: st; }
+  .st::before { content: counter(st); position: absolute; left: -50px; top: 0; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--dot); color: #fff; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 5px var(--dotring); }
+  section:nth-child(even) .st::before { box-shadow: 0 0 0 5px var(--bg); }
+  .st h3 { margin: 4px 0 8px; font-size: 20px; }
+  .st p, .st ol, .st ul { margin-top: 0; }
+  .st.two .stb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 26px; align-items: start; }
+  .st.two .stb > * { grid-column: 1; }
+  .st.two .stb > img.shot { grid-column: 2; grid-row: 1 / span 20; margin-top: 4px; max-width: 100% !important; }
+  @media (max-width: 760px) { .st.two .stb { display: block; } .tl { padding-left: 42px; } .st::before { left: -42px; width: 32px; height: 32px; font-size: 15px; } .tl::before { left: 15px; } }
+  /* 步驟裡的編號清單：小圓圈數字 */
+  .stb ol, section#download ol, section#api ol { list-style: none; padding-left: 0; counter-reset: li; }
+  .stb ol > li, section#download ol > li, section#api ol > li { position: relative; padding-left: 36px; margin-bottom: 10px; counter-increment: li; }
+  .stb ol > li::before, section#download ol > li::before, section#api ol > li::before { content: counter(li); position: absolute; left: 0; top: 2px;
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--dot); color: var(--h); font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; background: var(--surf); }
+  .stb ol.marks > li::before { content: ""; width: 8px; height: 8px; border: 0; background: var(--dot); top: 10px; left: 8px; }
+  .stb ol.marks > li { padding-left: 26px; }
+  /* 提示框：紅色＝注意、藍色＝小技巧 */
+  .note, .tip { border-left: 0; border-radius: 10px; padding: 12px 16px 12px 44px; position: relative; }
+  .note { background: var(--note); border: 1px solid color-mix(in srgb, var(--pay) 35%, transparent); }
+  .tip { background: var(--tipbg); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+  .note::before, .tip::before { position: absolute; left: 14px; top: 11px; font-size: 18px; line-height: 1.5; }
+  .note::before { content: "⚠️"; } .tip::before { content: "💡"; }
+  /* 常見狀況、常見問題：兩欄小卡片 */
+  .faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; padding-left: 0; list-style: none; margin-top: 10px; }
+  ul.faq:not([data-l]), html[lang="zh-Hant"] ul.faq[data-l="zh"], html[lang="en"] ul.faq[data-l="en"], html[lang="vi"] ul.faq[data-l="vi"] { display: grid; }
+  .faq > li, .faq > p { background: var(--surf); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0; color: var(--mut); font-size: 15px; }
+  html[lang="zh-Hant"] .faq > p[data-l="zh"], html[lang="en"] .faq > p[data-l="en"], html[lang="vi"] .faq > p[data-l="vi"] { display: block; }
+  .faq > li > b:first-child, .faq > p > b:first-child { display: block; color: var(--tx); font-size: 16px; margin-bottom: 4px; }
+  section:nth-child(even) .faq > li, section:nth-child(even) .faq > p { background: var(--page); }
   footer { color: var(--mut); font-size: 14px; padding: 24px 0 40px; }
   [data-l] { display: none; }
   html[lang="zh-Hant"] [data-l="zh"], html[lang="en"] [data-l="en"], html[lang="vi"] [data-l="vi"] { display: revert; }
@@ -246,7 +286,8 @@
 <section id="guide">
   <div class="wrap">
     <h2><span data-l="zh">使用教學</span><span data-l="en">How to use</span><span data-l="vi">Cách sử dụng</span></h2>
-    <h3><span data-l="zh">1. 比價</span><span data-l="en">1. Compare</span><span data-l="vi">1. So sánh</span></h3>
+    <div class="tl"><div class="st"><div class="stb">
+    <h3><span data-l="zh">比價</span><span data-l="en">Compare</span><span data-l="vi">So sánh</span></h3>
     <ol data-l="zh">
       <li>複製商品網址，貼到程式最上面的欄位，按「開始比價」。可以連續貼多個，會依序處理。</li>
       <li>約 10～30 秒後，結果會依價格由低到高排列。「相同」是同型號同規格，「相近」請看備註（例如顏色、版本不同）。同品牌但容量不同的商品（例如 64GB 找到 128GB）會用灰字另外列在下面，單價欄可以比每 GB 多少錢；也會列出「同品牌・其他型號」和「同類商品」。備註開頭會寫「完全相同」或哪些地方相同（品牌、型號、種類、容量…）。</li>
@@ -268,18 +309,23 @@
       <li>Nhấp đúp vào một dòng để mở trang đó. Sắp xếp theo giá, đơn giá hoặc trang web bằng các nút phía trên bảng.</li>
       <li><b>Đơn giá</b>: ứng dụng tính tổng số lượng từ tiêu đề (ví dụ "6 túi/thùng (90 tờ x 10 gói/túi)" = 5400 tờ) và hiện giá mỗi tờ, mỗi ml hoặc mỗi g, kèm % chênh lệch so với sản phẩm gốc. Hàng thùng, gói nhiều cái cũng so sánh công bằng.</li>
     </ol>
-    <h3><span data-l="zh">2. Excel 紀錄</span><span data-l="en">2. Excel log</span><span data-l="vi">2. Lưu Excel</span></h3>
+    </div></div>
+    <div class="st"><div class="stb">
+    <h3><span data-l="zh">Excel 紀錄</span><span data-l="en">Excel log</span><span data-l="vi">Lưu Excel</span></h3>
     <p>
       <span data-l="zh">每次結果自動存到「文件」資料夾的 Excel 檔，按「開啟 Excel」查看。Excel 開著時結果會先暫存，關閉後下次比價自動補寫。</span>
       <span data-l="en">Results are saved automatically to an Excel file in your Documents folder; click "Open Excel" to view it. If the file is open, results are kept and written next time.</span>
       <span data-l="vi">Kết quả tự động lưu vào file Excel trong thư mục Documents; nhấn "Mở Excel" để xem. Nếu file đang mở, kết quả được giữ lại và ghi vào lần sau.</span>
     </p>
-    <h3><span data-l="zh">3. 瀏覽器擴充</span><span data-l="en">3. Browser extension</span><span data-l="vi">3. Tiện ích trình duyệt</span></h3>
+    </div></div>
+    <div class="st"><div class="stb">
+    <h3><span data-l="zh">瀏覽器擴充</span><span data-l="en">Browser extension</span><span data-l="vi">Tiện ích trình duyệt</span></h3>
     <p>
       <span data-l="zh">裝了擴充，momo、蝦皮才能自動搜尋比對，商品頁也能一鍵送進程式。請看下方的 <a href="#extension">擴充安裝教學</a>。</span>
       <span data-l="en">The extension lets the app search momo and Shopee automatically, and send product pages with one click. See the <a href="#extension">extension guide</a> below.</span>
       <span data-l="vi">Tiện ích giúp ứng dụng tự tìm trên momo và Shopee, và gửi trang sản phẩm chỉ với một cú nhấp. Xem <a href="#extension">hướng dẫn cài tiện ích</a> bên dưới.</span>
     </p>
+    </div></div></div>
   </div>
 </section>
 
@@ -292,7 +338,8 @@
       <span data-l="vi">Một số trang (momo, Shopee…) chặn chương trình. Với tiện ích, ứng dụng nhờ trình duyệt tìm trên momo và Shopee rồi so sánh kết quả; bạn cũng có thể gửi trang sản phẩm chỉ với một cú nhấp. Chỉ cần cài một lần.</span>
     </p>
 
-    <h3><span data-l="zh">步驟 1：桌面上的擴充資料夾</span><span data-l="en">Step 1: The extension folder on your desktop</span><span data-l="vi">Bước 1: Thư mục tiện ích trên màn hình</span></h3>
+    <div class="tl"><div class="st two"><div class="stb">
+    <h3><span data-l="zh">桌面上的擴充資料夾</span><span data-l="en">The extension folder on your desktop</span><span data-l="vi">Thư mục tiện ích trên màn hình</span></h3>
     <p>
       <span data-l="zh">安裝完成後，<b>桌面</b>會出現一個叫 <code>價格比對擴充</code> 的資料夾，這就是擴充。<b>請不要刪除或移動它</b>，瀏覽器會一直從這裡讀取。（找不到時：程式「設定」→ 按 <b>開啟擴充資料夾</b>。）</span>
       <span data-l="en">After installing, a folder named <code>Price Compare Extension</code> appears on your <b>desktop</b>. That is the extension. <b>Don't delete or move it</b>, because the browser keeps loading it from there. (Can't find it? In the app: Settings → <b>Open extension folder</b>.)</span>
@@ -302,20 +349,22 @@
     <img data-l="en" class="shot small" style="max-width:420px" src="img/desktop-folder-en.png" alt="desktop folder">
     <img data-l="vi" class="shot small" style="max-width:420px" src="img/desktop-folder-vi.png" alt="desktop folder">
 
-    <h3><span data-l="zh">步驟 2：在瀏覽器載入擴充</span><span data-l="en">Step 2: Load it in the browser</span><span data-l="vi">Bước 2: Tải tiện ích vào trình duyệt</span></h3>
-    <ol data-l="zh">
+    </div></div>
+    <div class="st"><div class="stb">
+    <h3><span data-l="zh">在瀏覽器載入擴充</span><span data-l="en">Load it in the browser</span><span data-l="vi">Tải tiện ích vào trình duyệt</span></h3>
+    <ol class="marks" data-l="zh">
       <li>Chrome 在網址列輸入 <code>chrome://extensions</code>；Edge 輸入 <code>edge://extensions</code>。</li>
       <li>❶ 打開右上角（Edge 在左下角）的 <b>開發人員模式</b>。</li>
       <li>❷ 按 <b>載入未封裝項目</b>，在左邊點 <b>桌面</b>，選 <code>價格比對擴充</code> 資料夾，按「選擇資料夾」。</li>
       <li>❸ 出現「價格比對小幫手」就成功了。建議按工具列的拼圖圖示，把它釘選在工具列上。</li>
     </ol>
-    <ol data-l="en">
+    <ol class="marks" data-l="en">
       <li>In Chrome go to <code>chrome://extensions</code>; in Edge go to <code>edge://extensions</code>.</li>
       <li>❶ Turn on <b>Developer mode</b> (top right; bottom left in Edge).</li>
       <li>❷ Click <b>Load unpacked</b> and click <b>Desktop</b> on the left, pick the <code>Price Compare Extension</code> folder and click "Select Folder".</li>
       <li>❸ "Price Compare Helper" appears. Pin it via the puzzle icon on the toolbar.</li>
     </ol>
-    <ol data-l="vi">
+    <ol class="marks" data-l="vi">
       <li>Trong Chrome vào <code>chrome://extensions</code>; trong Edge vào <code>edge://extensions</code>.</li>
       <li>❶ Bật <b>Chế độ dành cho nhà phát triển</b> (góc trên bên phải; Edge ở góc dưới bên trái).</li>
       <li>❷ Nhấn <b>Tải tiện ích đã giải nén</b> và chọn <b>Desktop</b> ở bên trái, chọn thư mục <code>Tien ich So sanh gia</code> rồi nhấn "Chọn thư mục".</li>
@@ -323,14 +372,18 @@
     </ol>
     <img class="shot" src="img/ext-1-extensions.png" alt="chrome://extensions">
 
-    <h3><span data-l="zh">步驟 3：完成，不用任何設定</span><span data-l="en">Step 3: Done — nothing to configure</span><span data-l="vi">Bước 3: Xong — không cần cài đặt</span></h3>
+    </div></div>
+    <div class="st"><div class="stb">
+    <h3><span data-l="zh">完成，不用任何設定</span><span data-l="en">Done — nothing to configure</span><span data-l="vi">Xong — không cần cài đặt</span></h3>
     <p>
       <span data-l="zh">擴充會自動連到「價格比對」程式，<b>不需要配對碼</b>。程式沒開也沒關係：按擴充時會自動打開程式。第一次瀏覽器會詢問「要開啟 Price Compare 嗎？」，請勾選「一律允許」再按「開啟」，之後就不會再問。</span>
       <span data-l="en">The extension connects to Price Compare automatically — <b>no pairing code</b>. If the app isn't running, the extension opens it. The first time, the browser asks "Open Price Compare?": tick "Always allow" and click "Open"; it won't ask again.</span>
       <span data-l="vi">Tiện ích tự kết nối với So sánh giá — <b>không cần mã ghép nối</b>. Nếu ứng dụng chưa mở, tiện ích sẽ tự mở. Lần đầu trình duyệt sẽ hỏi "Mở Price Compare?": đánh dấu "Luôn cho phép" và nhấn "Mở"; sau đó sẽ không hỏi lại.</span>
     </p>
 
-    <h3><span data-l="zh">步驟 4：開始使用</span><span data-l="en">Step 4: Use it</span><span data-l="vi">Bước 4: Sử dụng</span></h3>
+    </div></div>
+    <div class="st two"><div class="stb">
+    <h3><span data-l="zh">開始使用</span><span data-l="en">Use it</span><span data-l="vi">Sử dụng</span></h3>
     <p>
       <span data-l="zh">在 momo、蝦皮或任何商品頁點擴充圖示 → <b>送這個網頁去比價</b>，結果會出現在程式裡。也可以在網頁上按右鍵 →「送到價格比對程式」。</span>
       <span data-l="zh"><br><b>自動搜尋 momo、蝦皮</b>：比價時瀏覽器會另開一個小視窗，在裡面搜尋 momo、蝦皮、博客來、friDay 等網站，讀完前 10 筆就自動關閉整個視窗，不會在你原本的 Chrome 多出分頁；程式上方會顯示「請稍候」和完成了幾個網站。從程式貼網址比價時，瀏覽器會閃一下一個小分頁叫醒擴充（需要 Chrome 或 Edge 是預設瀏覽器）。同時最多開 3 個分頁。想改回在目前視窗開背景分頁，可以到程式「設定」→「擴充搜尋網站時」調整。蝦皮要求登入或驗證時，分頁會切到前面，請完成後再按一次比價。</span>
@@ -341,31 +394,32 @@
     </p>
     <img class="shot small" src="img/ext-3-popup.png" alt="popup">
 
+    </div></div></div>
     <h3><span data-l="zh">常見狀況</span><span data-l="en">Troubleshooting</span><span data-l="vi">Xử lý sự cố</span></h3>
-    <ul data-l="zh">
-      <li><b>打不開價格比對程式</b>：確認已用安裝程式安裝；或先手動開啟程式再按一次。瀏覽器詢問時要按「開啟」。</li>
-      <li><b>配對碼錯誤</b>：程式是 v1.3 以前的舊版，請下載最新版安裝。</li>
-      <li><b>這個分頁不是一般網頁</b>：要在商品頁上按，新分頁或設定頁不行。</li>
-      <li><b>更新程式</b>：程式「設定」→「檢查更新」，有裝擴充時會另開一個視窗顯示更新日誌、問完自動關閉，有新版會詢問是否更新，按「是」就會自動下載安裝並重新打開，桌面的擴充資料夾也會一起更新，擴充會自動重新載入。如果擴充沒有更新，到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 即可。</li>
-      <li><b>清除比價紀錄</b>：「設定」→「Excel 與擴充連線」→「清除 Excel 紀錄」，會刪除所有比價紀錄（無法復原），下次比價會重新建立。請先關閉 Excel。</li>
-      <li><b>momo、蝦皮還是只顯示藍字連結</b>：確認擴充有開啟、Chrome 或 Edge 是預設瀏覽器。程式開著時第一次叫醒擴充沒成功，之後就不再自動開分頁，從擴充送一次網頁就會恢復。</li>
-      <li><b>從 1.1.4 以前的版本升級</b>：舊擴充是從程式資料夾載入的，請先移除舊擴充，再照步驟 2 從桌面的 <code>價格比對擴充</code> 重新載入。</li>
+    <ul class="faq" data-l="zh">
+      <li><b>打不開價格比對程式</b>確認已用安裝程式安裝；或先手動開啟程式再按一次。瀏覽器詢問時要按「開啟」。</li>
+      <li><b>配對碼錯誤</b>程式是 v1.3 以前的舊版，請下載最新版安裝。</li>
+      <li><b>這個分頁不是一般網頁</b>要在商品頁上按，新分頁或設定頁不行。</li>
+      <li><b>更新程式</b>程式「設定」→「檢查更新」，有裝擴充時會另開一個視窗顯示更新日誌、問完自動關閉，有新版會詢問是否更新，按「是」就會自動下載安裝並重新打開，桌面的擴充資料夾也會一起更新，擴充會自動重新載入。如果擴充沒有更新，到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 即可。</li>
+      <li><b>清除比價紀錄</b>「設定」→「Excel 與擴充連線」→「清除 Excel 紀錄」，會刪除所有比價紀錄（無法復原），下次比價會重新建立。請先關閉 Excel。</li>
+      <li><b>momo、蝦皮還是只顯示藍字連結</b>確認擴充有開啟、Chrome 或 Edge 是預設瀏覽器。程式開著時第一次叫醒擴充沒成功，之後就不再自動開分頁，從擴充送一次網頁就會恢復。</li>
+      <li><b>從 1.1.4 以前的版本升級</b>舊擴充是從程式資料夾載入的，請先移除舊擴充，再照步驟 2 從桌面的 <code>價格比對擴充</code> 重新載入。</li>
     </ul>
-    <ul data-l="en">
-      <li><b>Could not open Price Compare</b>: make sure it was installed with the installer, or open the app manually and try again. Click "Open" when the browser asks.</li>
-      <li><b>Wrong pairing code</b>: the app is older than v1.3 — install the latest version.</li>
-      <li><b>Not a normal web page</b>: use it on a product page, not a new tab or settings page.</li>
-      <li><b>Updating</b>: in the app, Settings → "Check for updates". If there's a new version, click "Yes" and it downloads, installs and reopens by itself; the extension folder on your desktop is updated too and the extension reloads automatically. If the extension didn't update, click reload ⟳ on it in <code>chrome://extensions</code>.</li>
-      <li><b>momo / Shopee still show only blue links</b>: make sure the extension is on and Chrome or Edge is your default browser. If waking the extension fails once, the app stops opening wake tabs until you send a page from the extension.</li>
-      <li><b>Upgrading from 1.1.4 or earlier</b>: the old extension was loaded from the app folder. Remove it, then load <code>Price Compare Extension</code> from the desktop as in step 2.</li>
+    <ul class="faq" data-l="en">
+      <li><b>Could not open Price Compare</b>make sure it was installed with the installer, or open the app manually and try again. Click "Open" when the browser asks.</li>
+      <li><b>Wrong pairing code</b>the app is older than v1.3 — install the latest version.</li>
+      <li><b>Not a normal web page</b>use it on a product page, not a new tab or settings page.</li>
+      <li><b>Updating</b>in the app, Settings → "Check for updates". If there's a new version, click "Yes" and it downloads, installs and reopens by itself; the extension folder on your desktop is updated too and the extension reloads automatically. If the extension didn't update, click reload ⟳ on it in <code>chrome://extensions</code>.</li>
+      <li><b>momo / Shopee still show only blue links</b>make sure the extension is on and Chrome or Edge is your default browser. If waking the extension fails once, the app stops opening wake tabs until you send a page from the extension.</li>
+      <li><b>Upgrading from 1.1.4 or earlier</b>the old extension was loaded from the app folder. Remove it, then load <code>Price Compare Extension</code> from the desktop as in step 2.</li>
     </ul>
-    <ul data-l="vi">
-      <li><b>Không mở được So sánh giá</b>: hãy chắc chắn đã cài bằng trình cài đặt, hoặc mở ứng dụng thủ công rồi thử lại. Nhấn "Mở" khi trình duyệt hỏi.</li>
-      <li><b>Sai mã ghép nối</b>: ứng dụng cũ hơn v1.3 — hãy cài phiên bản mới nhất.</li>
-      <li><b>Không phải trang web thông thường</b>: dùng trên trang sản phẩm, không phải tab mới hay trang cài đặt.</li>
-      <li><b>Cập nhật</b>: trong ứng dụng, Cài đặt → "Kiểm tra cập nhật". Nếu có bản mới, nhấn "Có" và ứng dụng tự tải, cài và mở lại; thư mục tiện ích trên màn hình cũng được cập nhật và tiện ích tự tải lại. Nếu tiện ích chưa cập nhật, nhấn tải lại ⟳ trong <code>chrome://extensions</code>.</li>
-      <li><b>momo / Shopee vẫn chỉ hiện link xanh</b>: kiểm tra tiện ích đang bật và Chrome hoặc Edge là trình duyệt mặc định. Nếu đánh thức tiện ích thất bại một lần, ứng dụng sẽ ngừng mở tab cho đến khi bạn gửi một trang từ tiện ích.</li>
-      <li><b>Nâng cấp từ 1.1.4 trở về trước</b>: tiện ích cũ được tải từ thư mục ứng dụng. Hãy xóa nó, rồi tải <code>Tien ich So sanh gia</code> từ màn hình như bước 2.</li>
+    <ul class="faq" data-l="vi">
+      <li><b>Không mở được So sánh giá</b>hãy chắc chắn đã cài bằng trình cài đặt, hoặc mở ứng dụng thủ công rồi thử lại. Nhấn "Mở" khi trình duyệt hỏi.</li>
+      <li><b>Sai mã ghép nối</b>ứng dụng cũ hơn v1.3 — hãy cài phiên bản mới nhất.</li>
+      <li><b>Không phải trang web thông thường</b>dùng trên trang sản phẩm, không phải tab mới hay trang cài đặt.</li>
+      <li><b>Cập nhật</b>trong ứng dụng, Cài đặt → "Kiểm tra cập nhật". Nếu có bản mới, nhấn "Có" và ứng dụng tự tải, cài và mở lại; thư mục tiện ích trên màn hình cũng được cập nhật và tiện ích tự tải lại. Nếu tiện ích chưa cập nhật, nhấn tải lại ⟳ trong <code>chrome://extensions</code>.</li>
+      <li><b>momo / Shopee vẫn chỉ hiện link xanh</b>kiểm tra tiện ích đang bật và Chrome hoặc Edge là trình duyệt mặc định. Nếu đánh thức tiện ích thất bại một lần, ứng dụng sẽ ngừng mở tab cho đến khi bạn gửi một trang từ tiện ích.</li>
+      <li><b>Nâng cấp từ 1.1.4 trở về trước</b>tiện ích cũ được tải từ thư mục ứng dụng. Hãy xóa nó, rồi tải <code>Tien ich So sanh gia</code> từ màn hình như bước 2.</li>
     </ul>
   </div>
 </section>
@@ -374,6 +428,7 @@
   <div class="wrap">
     <h2><span data-l="zh">移除擴充與解除安裝</span><span data-l="en">Remove the extension &amp; uninstall</span><span data-l="vi">Gỡ tiện ích và gỡ cài đặt</span></h2>
 
+    <div class="tl"><div class="st two"><div class="stb">
     <h3><span data-l="zh">移除瀏覽器擴充</span><span data-l="en">Remove the browser extension</span><span data-l="vi">Gỡ tiện ích trình duyệt</span></h3>
     <ol data-l="zh">
       <li><b>最快的方法</b>：在瀏覽器工具列的擴充圖示上按右鍵 → <b class="danger-btn">從 Chrome 中移除</b>（Edge 為「從 Microsoft Edge 移除」）→ 再按一次「移除」確認。</li>
@@ -392,6 +447,8 @@
     </ol>
     <img class="shot small" style="max-width:440px" src="img/ext-remove.png" alt="remove extension">
 
+    </div></div>
+    <div class="st"><div class="stb">
     <h3><span data-l="zh">解除安裝程式</span><span data-l="en">Uninstall the app</span><span data-l="vi">Gỡ cài đặt ứng dụng</span></h3>
     <ol data-l="zh">
       <li>在程式按「設定」→「工具」列紅色的 <b class="danger-btn">解除安裝</b> → 確認。程式會自動關閉並開始解除安裝。</li>
@@ -411,6 +468,7 @@
       <li>Ứng dụng, lối tắt, thư mục <code>Tien ich So sanh gia</code> trên màn hình và mục trong menu Start sẽ bị xóa (nhớ xóa cả tiện ích trong trình duyệt). <b>File Excel của bạn được giữ lại.</b></li>
       <li>Muốn xóa cả cài đặt: gõ <code>%APPDATA%\PriceCompare</code> vào thanh địa chỉ của File Explorer và xóa thư mục đó. File Excel nằm trong Documents; có thể xóa nếu không cần.</li>
     </ol>
+    </div></div></div>
   </div>
 </section>
 
@@ -469,6 +527,7 @@
 <section>
   <div class="wrap">
     <h2><span data-l="zh">常見問題</span><span data-l="en">FAQ</span><span data-l="vi">Câu hỏi thường gặp</span></h2>
+    <div class="faq">
     <p data-l="zh"><b>支援哪些網站？</b>免費模式直接搜尋 PChome 24h、Yahoo購物中心、露天拍賣、東森購物；momo、蝦皮、樂天市場、博客來、friDay購物，以及海外的淘寶，由瀏覽器擴充在你的瀏覽器搜尋（沒裝擴充時提供一鍵在瀏覽器搜尋）。要搜哪些網站可以在「設定」→「搜尋的網站」勾選；樂天市場常擋機器人，預設不勾；淘寶預設不勾，要先在瀏覽器登入淘寶，價格換算成台幣、未含運費和關稅。有裝擴充時也會用 Google 搜尋商品名稱，第一頁有支援的購物網站商品頁就進去確認，相符才列出（可在「補充搜尋」關閉）。</p>
     <p data-l="en"><b>Which sites are supported?</b> Free mode searches PChome 24h, Yahoo Shopping, Ruten and ETMall directly. momo, Shopee, Rakuten, Books.com.tw, friDay and (overseas) Taobao are searched by the browser extension in your own browser (without it, the app gives one-click browser searches). Choose sites in Settings → "Sites to search". Rakuten (often blocks automated visits) and Taobao are off by default; log in to Taobao in the browser first. Its prices are converted to TWD and exclude shipping and duties. With the extension, the app also searches Google for the product name and opens supported shop product pages on the first page, listing them only if they match (turn off under "Extra search").</p>
     <p data-l="vi"><b>Hỗ trợ những trang nào?</b> Chế độ miễn phí tìm trực tiếp trên PChome 24h, Yahoo Shopping, Ruten và ETMall. momo, Shopee, Rakuten, Books.com.tw, friDay và Taobao (nước ngoài) được tiện ích tìm ngay trong trình duyệt của bạn (nếu chưa cài, ứng dụng cung cấp tìm kiếm một chạm). Chọn trang trong Cài đặt → "Trang web tìm kiếm". Rakuten (hay chặn truy cập tự động) và Taobao mặc định tắt; hãy đăng nhập Taobao trong trình duyệt trước. Giá được quy đổi sang TWD, chưa gồm phí ship và thuế. Khi có tiện ích, ứng dụng còn tìm tên sản phẩm trên Google, mở các trang sản phẩm được hỗ trợ ở trang đầu và chỉ liệt kê khi khớp (tắt ở "Tìm thêm").</p>
@@ -478,6 +537,7 @@
     <p data-l="zh"><b>怎麼解除安裝？</b>請看上方的 <a href="#remove">移除擴充與解除安裝</a>。</p>
     <p data-l="en"><b>How do I uninstall?</b> See <a href="#remove">Remove the extension &amp; uninstall</a> above.</p>
     <p data-l="vi"><b>Gỡ cài đặt thế nào?</b> Xem <a href="#remove">Gỡ tiện ích và gỡ cài đặt</a> ở trên.</p>
+    </div>
   </div>
 </section>
 <section id="changelog">
