@@ -257,7 +257,7 @@ class App:
                 else:
                     say(t("searching"))
                     result = compare_free.compare(page, log=say, bridge=self.bridge, sites=self.enabled_sites(),
-                                                    progress=prog)
+                                                    progress=prog, low_load=bool(self.cfg.get("low_load")))
                 unitprice.annotate(result)  # 算單價（AI 模式的結果也一樣）
                 ok, msg = excel_log.append_result(self.cfg["excel_path"], result)
                 self.ui.put(("result", result))
@@ -494,7 +494,7 @@ class App:
     # ---------- 檢查更新 ----------
     def check_update(self, parent):
         """問 GitHub 最新版本；有新版就詢問要不要更新。
-        更新日誌請擴充另開一個視窗顯示（跟搜尋一樣，不動使用者原本的 Chrome），問完自動關閉；
+        請擴充另開一個單獨的網頁視窗（跟搜尋一樣，不動使用者原本的 Chrome），版本查好就自動關閉；
         沒有擴充時不開瀏覽器，直接在對話框裡顯示更新內容。"""
         self.log(t("update_checking"))
         call = lambda fn: self.ui.put(("call", fn))
@@ -513,13 +513,16 @@ class App:
         threading.Thread(target=show_log, daemon=True).start()
 
         def work():
+            t0 = time.time()
             try:
                 info = updater.latest()
+                time.sleep(max(0.0, 1.5 - (time.time() - t0)))  # 網頁至少顯示一下再關，不會一閃而過
             except Exception as e:
                 call(lambda: (self._close_info(info_win),
                               messagebox.showerror(t("check_update"), t("update_fail", e=e), parent=parent)))
                 return
-            call(lambda: self._ask_update(parent, info, info_win))
+            # 版本查好了：另開的網頁馬上自動關閉，再問要不要更新（不用等使用者回答）
+            call(lambda: (self._close_info(info_win), self._ask_update(parent, info)))
         threading.Thread(target=work, daemon=True).start()
 
     def _close_info(self, info_win):
@@ -698,6 +701,11 @@ class App:
         row(g, t("language"), ttk.Combobox(g, textvariable=vars_["lang"], values=list(i18n.LANGS.values()),
                                            state="readonly", width=14), None)
         g.grid_slaves(row=0, column=1)[0].grid_configure(sticky="w")
+        # 低強度搜索（預設不勾）：一次最多查 3 個網站，電腦、網路比較不吃力
+        low_var = tk.BooleanVar(value=bool(self.cfg.get("low_load", False)))
+        ttk.Checkbutton(g, text=t("low_load"), variable=low_var).grid(row=rows[g], column=1, sticky="w")
+        rows[g] += 1
+        note(g, t("low_load_note"))
         tools = ttk.Frame(g)
         ttk.Button(tools, text=t("open_app_dir"), command=open_dir).pack(side="left", padx=(0, 4))
         ttk.Button(tools, text=t("open_ext_dir"), command=lambda: open_dir(extension_dir())).pack(side="left", padx=4)
@@ -813,6 +821,7 @@ class App:
             except ValueError:
                 messagebox.showerror(t("btn_settings"), t("need_numbers"), parent=w)
                 return
+            new["low_load"] = bool(low_var.get())
             new["sites"] = {name: v.get() for name, v in site_vars.items()}
             if not any(new["sites"].values()):
                 messagebox.showerror(t("btn_settings"), t("need_site"), parent=w)

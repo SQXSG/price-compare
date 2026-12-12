@@ -203,8 +203,12 @@ def google_check(bridge, prod, site, url):
             "_same": group == "same", "currency": "TWD", "in_stock": None}
 
 
-def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> dict:
+LOW_LOAD_SITES = 3  # 低強度搜索：一次最多同時查幾個網站
+
+
+def compare(page: dict, log=print, bridge=None, sites=None, progress=None, low_load=False) -> dict:
     """sites：要搜尋的網站名稱（設定裡勾選的）；None = 全部。
+    low_load：低強度搜索，一次最多同時查 LOW_LOAD_SITES 個網站（搜尋時間變長，搜到的東西一樣）。
     progress(phase, done, total)：給畫面顯示「請稍候」進度用。"""
     progress = progress or (lambda *a: None)
     on = (lambda name: True) if sites is None else (lambda name: name in sites)
@@ -229,7 +233,8 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
         if ext_sites:
             log(t("ext_searching", sites="、".join(ext_sites)))
     failed = {}
-    with ThreadPoolExecutor(max_workers=len(shops.SHOPS) + len(ext_sites) + 1) as ex:
+    workers = LOW_LOAD_SITES if low_load else len(shops.SHOPS) + len(ext_sites) + 1
+    with ThreadPoolExecutor(max_workers=workers) as ex:
         futs = {name: ex.submit(_search_site, name, fn, queries, prod, log, failed)
                 for name, (fn, _domain) in shops.SHOPS.items() if on(name)}
         futs.update({name: ex.submit(_search_site, name, fn, queries, prod, log, failed, True)
@@ -255,7 +260,7 @@ def compare(page: dict, log=print, bridge=None, sites=None, progress=None) -> di
     cands = [c for c in cands if shops.url_key(c[1]) not in have][:shops.GOOGLE_PAGES]
     if cands:
         progress("checking", 0, len(cands))
-        with ThreadPoolExecutor(max_workers=3) as ex:
+        with ThreadPoolExecutor(max_workers=min(3, LOW_LOAD_SITES)) as ex:
             gf = [ex.submit(google_check, bridge, prod, site, url) for site, url in cands]
             added = 0
             for i, f in enumerate(gf):

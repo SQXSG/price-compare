@@ -1,40 +1,61 @@
 [
   {
     "version": "1.3.9",
-    "date": "2026-12-12",
+    "date": "2026-12-13",
     "zh": [
+      "新增「低強度搜索」（設定 → 一般，預設不勾）：一次最多同時查 3 個網站，搜尋時間會變長，搜到的內容不變",
+      "檢查更新時另開一個單獨的網頁檢查版本，查好後自動關閉",
       "食物：「3罐」「3入」「100G/3罐」「3罐1組」寫法不同也算同一個數量；x1盒 和 x12盒、16/箱 和 40包/箱、整箱 48 罐都會分開",
       "食物：口味不同（豆豉、香辣、海苔鹽…）最多算「相近」並寫在備註；米的品種不同（越光、長秈、香米）也一樣；食物不再比顏色",
       "學生用品：新增後背包、筆袋、計算機、檯燈等種類；「自動鉛筆(0.5mm筆芯)」不再被當成筆芯，「平板筆電後背包」不再被當成平板",
       "很短的型號（例如修正帶 CX4）搜尋時會加上種類，不會搜到同名的汽車零件；PD040 這類型號看得懂了",
       "原商品沒寫數量、對方寫「10入組」「15包」時會標出容量不同；頁數（80頁 vs 60頁）也會比較",
-      "其他修正：「期間限定*45g」不再被當成 45 入；打蛋器不再被當成麵類；新增泡麵、米、牛奶、洋芋片、茶葉、堅果、罐頭等食物種類"
+      "其他修正：「期間限定*45g」不再被當成 45 入；打蛋器不再被當成麵類；新增泡麵、米、牛奶、洋芋片、茶葉、堅果、罐頭等食物種類",
+      "鞋子、衣服：貨號前 6 碼相同只差配色算「相近」；換顏色、換配色都最多算「相近」；尺碼「M-4L」不再被當成型號；用賣場貨號（#3849）分辨不同款",
+      "福利品、展示品、二手、拆封品跟全新品分開，最多算「相近」並寫出商品狀況",
+      "名稱太短（例如「厚底 運動拖鞋」）、原商品寫了圓領落肩但對方沒寫時，最多算「相近」；名稱主體整段一樣只是少了賣家堆的關鍵字時算相同",
+      "其他修正：「925純銀」「K金」不再被當成顏色；「小米蘭」不再被當成小米；聯名的「x」不拿去搜；「開心果巧克力」搜巧克力不搜開心果；新增美甲貼片、筋膜槍、掛脖風扇、首飾等種類"
     ],
     "en": [
+      "New \"Low-intensity search\" (Settings → General, off by default): searches at most 3 sites at a time; slower, same results",
+      "Check for updates opens a separate page to check the version and closes it automatically",
       "Food: \"3 cans\", \"3 pcs\", \"100G/3罐\" and \"3罐1組\" count as the same quantity; x1 vs x12 boxes, 16 vs 40 per case and 48-can cases are kept apart",
       "Food: a different flavor (black bean, spicy, seaweed salt…) is at most \"similar\" and noted; so is a different rice variety; colors are not compared for food",
       "School supplies: new types backpack, pencil case, calculator and desk lamp; mechanical pencils listing \"0.5mm lead\" are no longer taken as lead refills, and laptop backpacks no longer as tablets",
       "Very short model numbers (e.g. CX4 correction tape) are searched with the product type, so same-named car parts are not matched; models like PD040 are recognized",
       "When the original has no quantity and another listing says \"10-pack\" or \"15 packs\", it is noted as a different size; page counts (80 vs 60) are compared",
-      "Other fixes: \"limited *45g\" is no longer 45 pieces; whisks are no longer noodles; new food types such as instant noodles, rice, milk, chips, tea, nuts and canned food"
+      "Other fixes: \"limited *45g\" is no longer 45 pieces; whisks are no longer noodles; new food types such as instant noodles, rice, milk, chips, tea, nuts and canned food",
+      "Shoes and clothing: same 6-digit style code with a different colorway is \"similar\"; other colors are at most \"similar\"; size ranges like \"M-4L\" are no longer model numbers; shop item numbers (#3849) tell styles apart",
+      "Refurbished, display, used and opened items are kept apart from new ones and noted",
+      "Very short titles, or a missing neckline/fit the original names, are at most \"similar\"; the same core product name with fewer seller keywords counts as the same",
+      "Other fixes: \"925 silver\" and \"K gold\" are not colors; \"小米蘭\" is not Xiaomi; the collab \"x\" is not searched; pistachio chocolate is searched as chocolate; new types such as press-on nails, massage guns, neck fans and jewelry"
     ],
     "vi": [
+      "Thêm \"Tìm kiếm cường độ thấp\" (Cài đặt → Chung, mặc định tắt): mỗi lần tối đa 3 trang cùng lúc; lâu hơn nhưng kết quả không đổi",
+      "Kiểm tra cập nhật mở một trang riêng để kiểm tra phiên bản rồi tự đóng",
       "Thực phẩm: \"3 lon\", \"3 cái\", \"100G/3罐\", \"3罐1組\" được tính cùng số lượng; hộp x1 và x12, thùng 16 và 40 gói, thùng 48 lon được tách riêng",
       "Thực phẩm: khác hương vị (đậu đen, cay, rong biển muối…) tối đa là \"tương tự\" và có ghi chú; khác giống gạo cũng vậy; thực phẩm không so màu",
       "Đồ dùng học sinh: thêm loại ba lô, hộp bút, máy tính bỏ túi, đèn bàn; bút chì kim ghi \"ruột 0.5mm\" không còn bị coi là ruột bút, ba lô laptop không còn bị coi là máy tính bảng",
       "Mã mẫu rất ngắn (vd băng xóa CX4) được tìm kèm loại sản phẩm, không ra phụ tùng ô tô trùng tên; nhận ra mã như PD040",
       "Khi sản phẩm gốc không ghi số lượng mà bên kia ghi \"bộ 10\", \"15 gói\" thì ghi chú khác dung lượng; so cả số trang (80 và 60)",
-      "Sửa khác: \"期間限定*45g\" không còn là 45 cái; máy đánh trứng không còn bị coi là mì; thêm các loại thực phẩm như mì gói, gạo, sữa, khoai tây chiên, trà, hạt, đồ hộp"
+      "Sửa khác: \"期間限定*45g\" không còn là 45 cái; máy đánh trứng không còn bị coi là mì; thêm các loại thực phẩm như mì gói, gạo, sữa, khoai tây chiên, trà, hạt, đồ hộp",
+      "Giày, quần áo: cùng mã kiểu 6 số khác phối màu là \"tương tự\"; khác màu tối đa là \"tương tự\"; cỡ \"M-4L\" không còn bị coi là mã mẫu; dùng mã hàng của shop (#3849) để phân biệt",
+      "Hàng trưng bày, tân trang, đã qua sử dụng, đã mở hộp được tách khỏi hàng mới và có ghi chú",
+      "Tên quá ngắn, hoặc thiếu cổ áo/dáng mà sản phẩm gốc ghi, tối đa là \"tương tự\"; cùng tên chính chỉ ít từ khóa hơn thì tính là giống",
+      "Sửa khác: \"bạc 925\", \"vàng K\" không phải màu; \"小米蘭\" không phải Xiaomi; không tìm chữ \"x\" của bản hợp tác; sô-cô-la hạt dẻ cười được tìm là sô-cô-la; thêm loại móng giả, súng massage, quạt đeo cổ, trang sức"
     ],
     "short": {
       "zh": [
-        "食物、學生用品比對優化"
+        "搜索優化",
+        "使用優化"
       ],
       "en": [
-        "Better matching for food and school supplies"
+        "Search improvements",
+        "Usability improvements"
       ],
       "vi": [
-        "So khớp tốt hơn cho thực phẩm và đồ dùng học sinh"
+        "Tối ưu tìm kiếm",
+        "Tối ưu sử dụng"
       ]
     }
   },

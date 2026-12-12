@@ -167,6 +167,43 @@ def test_google_flow():
     assert not any(s == shops.GOOGLE or ty == "page" for s, _u, ty in fb2.calls)
 
 
+def test_low_load():
+    """低強度搜索：同時最多查 3 個網站，每個網站都還是有查到"""
+    import threading, time
+    import compare_free
+    saved = dict(shops.SHOPS)
+    state = {"now": 0, "peak": 0, "sites": set()}
+    lock = threading.Lock()
+
+    def fake(site):
+        def fn(q):
+            with lock:
+                state["now"] += 1
+                state["peak"] = max(state["peak"], state["now"])
+                state["sites"].add(site)
+            time.sleep(0.05)
+            with lock:
+                state["now"] -= 1
+            return []
+        return fn
+    names = [f"S{i}" for i in range(7)]
+    name = "KINYO USB3.2 雙頭雙槽高速讀卡機 KCR-220"
+    page = {"url": "https://tw.buy.yahoo.com/gdsale/x-999.html", "title": name, "html": "",
+            "jsonld": [{"@type": "Product", "name": name, "offers": {"price": "250"}}],
+            "meta": {}, "text": "", "fetch_error": "", "hint": {}}
+    try:
+        for low, cap in ((True, 3), (False, 7)):
+            shops.SHOPS.clear()
+            shops.SHOPS.update({n: (fake(n), n) for n in names})
+            state.update(now=0, peak=0, sites=set())
+            compare_free.compare(page, log=lambda m: None, sites=set(names), low_load=low)
+            assert state["sites"] == set(names)
+            assert (state["peak"] <= 3) if low else (state["peak"] > 3), state
+    finally:
+        shops.SHOPS.clear()
+        shops.SHOPS.update(saved)
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
