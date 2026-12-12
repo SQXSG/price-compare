@@ -209,6 +209,31 @@ def test_food_1212():
     assert "〔" not in " ".join(M.build_queries({"name": "休閒盒裝堅果x1盒 〔綜合纖果36g x5包/盒〕", "brand": ""}))
 
 
+def test_food_1212_b():
+    e = {"name": "紅燒鰻100gx3罐", "price": 129, "brand": ""}
+    # 罐、入、「100G/3罐」「3罐1組」都是同一個數量
+    for c in ["紅燒鰻魚100g*3罐", "遠洋牌 紅燒鰻(100G/3罐)", "任-台糖 紅燒鰻(100g/罐;3罐1組)", "遠洋 紅燒鰻(100gx3入)"]:
+        assert "容量不同" not in M.classify(e, c, 129)[1], c
+    for c in ["紅燒鰻100g*24罐", "豆鼓紅燒鰻-易開罐 (6入/100g)", "新東陽紅燒鰻100g"]:
+        assert "容量不同" in M.classify(e, c, 129)[1], c
+    # x1盒 vs x12盒
+    n = {"name": "休閒盒裝堅果x1盒 〔綜合纖果36g x5包/盒｜海苔杏仁小魚24g x5包/盒〕隨手包", "price": 169, "brand": ""}
+    assert M.classify(n, "休閒盒裝堅果x12盒 〔綜合纖果36g x5包/盒｜海苔杏仁小魚24g x5包/盒〕隨手包", 1739)[2].startswith("variant")
+    # 「期間限定*45g」不是 45 入
+    assert "入" not in M.specs("湖池屋 期間限定*45g")
+    # 16/箱 vs 40包/箱
+    o = {"name": "【和秋】麻醬麵*16/箱", "price": 1280, "brand": ""}
+    assert "容量不同" in M.classify(o, "【和秋】麻醬香拌麵-40包/箱", 1800)[1]
+    # 打蛋器不是麵
+    assert M.main_category("打蛋器商用卸麻醬麵糊電動攪拌器") == {"kitchen_tool"} or "noodles" not in M.main_category("打蛋器商用卸麻醬麵糊電動攪拌器")
+    # 米的品種不同最多相近
+    r = {"name": "鴨間稻有機越光白米3kg", "price": 490, "brand": ""}
+    for c in ["鴨間稻有機白米3kg", "鴨間稻有機長秈白米3kg", "鴨間稻有機香米白米3kg"]:
+        s, notes, _ = M.classify(r, c, 400)
+        assert s < 0.7 and "品種不同" in notes, (c, s, notes)
+    assert M.classify(r, "【禾掌屋】鴨間稻有機越光白米3kg", 490)[0] >= 0.7
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

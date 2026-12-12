@@ -264,6 +264,7 @@ T = {
     "n_length": ("長度不同：{s}", "different length: {s}", "chiều dài khác: {s}"),
     "n_origin": ("產地不同：{s}", "different origin: {s}", "xuất xứ khác: {s}"),
     "n_roast": ("烘焙度不同", "different roast", "độ rang khác"),
+    "n_variety": ("品種不同：{s}", "different variety: {s}", "giống khác: {s}"),
     "n_flavor": ("口味不同：{s}", "different flavor: {s}", "hương vị khác: {s}"),
     "n_series": ("系列可能不同", "series may differ", "dòng sản phẩm có thể khác"),
     "variant_nb": ("不同規格", "Other spec", "Khác thông số"),
