@@ -149,6 +149,10 @@
   #extension .chain .tl::before { display: none; }
   #extension .chain .st::before { left: -50px; }
   @media (max-width: 760px) { #extension .chain { padding-left: 42px; } #extension .chain::before { left: 15px; } #extension .chain .st::before { left: -42px; } .tl:not(.num) .st::before { left: -34.5px; } }
+  /* 使用教學：圖片教學、紅色數字對應圖上的標記 */
+  .shot.use { max-width: 760px; width: 100%; margin: 6px 0 14px; }
+  b.mk { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 13px; vertical-align: 1px; margin-right: 2px; }
+  ul.keys { padding-left: 20px; margin: 0; color: var(--mut); } ul.keys li { margin-bottom: 4px; } ul.keys b { color: var(--tx); }
   /* 提示框：紅色＝注意、藍色＝小技巧 */
   .note, .tip { border-left: 0; border-radius: 10px; padding: 12px 16px 12px 44px; position: relative; }
   .note { background: var(--note); border: 1px solid color-mix(in srgb, var(--pay) 35%, transparent); }
@@ -296,45 +300,37 @@
 <section id="guide">
   <div class="wrap">
     <h2><span data-l="zh">使用教學</span><span data-l="en">How to use</span><span data-l="vi">Cách sử dụng</span></h2>
+    <p><span data-l="zh">兩種方法：<b>貼網址</b>，或在瀏覽器<b>按擴充</b>。</span><span data-l="en">Two ways: <b>paste a link</b>, or <b>click the extension</b> in your browser.</span><span data-l="vi">Hai cách: <b>dán link</b>, hoặc <b>nhấn tiện ích</b> trong trình duyệt.</span></p>
     <div class="tl"><div class="st"><div class="stb">
-    <h3><span data-l="zh">比價</span><span data-l="en">Compare</span><span data-l="vi">So sánh</span></h3>
-    <ol data-l="zh">
-      <li>複製商品網址，貼到程式最上面的欄位，按「開始比價」。可以連續貼多個，會依序處理。</li>
-      <li>約 10～30 秒後，結果會依價格由低到高排列。「相同」是同型號同規格，「相近」請看備註（例如顏色、版本不同）。同品牌但容量不同的商品（例如 64GB 找到 128GB）會用灰字另外列在下面，單價欄可以比每 GB 多少錢；也會列出「同品牌・其他型號」和「同類商品」。備註開頭會寫「完全相同」或哪些地方相同（品牌、型號、種類、容量…）。</li>
-      <li>有裝瀏覽器擴充時，momo、蝦皮也會自動搜尋並一起比對（瀏覽器會短暫開一個分頁，讀完自動關閉）。沒裝擴充時，最下面會有藍字列可以在瀏覽器搜尋。</li>
-      <li>雙擊任一列會打開那個商品頁。表格上方可以依價格、單價、網站排序。</li>
-      <li><b>單價</b>：程式會從標題算出總數量（例如「6袋/箱(90抽x10包/袋)」= 5400 抽），換算成每抽、每 ml、每 g 的價格，括號裡是比原商品貴或便宜幾 %。整箱、多入組也能公平比較。</li>
-    </ol>
-    <ol data-l="en">
-      <li>Copy a product link, paste it into the box at the top and click "Compare". You can queue several links.</li>
-      <li>After 10–30 seconds, results are sorted from cheapest. "Same" = same model and specs; for "Similar" check the note (e.g. different color or version).</li>
-      <li>With the browser extension installed, momo and Shopee are searched and compared automatically too (the browser briefly opens a tab and closes it). Without it, blue rows at the bottom search them in your browser.</li>
-      <li>Double-click a row to open that page. Sort by price, unit price or site with the buttons above the table.</li>
-      <li><b>Unit price</b>: the app works out the total quantity from the title (e.g. "6 bags/box (90 sheets x 10 packs/bag)" = 5400 sheets) and shows the price per sheet, ml or g, with the % difference from the original in brackets. Boxes and multipacks are compared fairly.</li>
-    </ol>
-    <ol data-l="vi">
-      <li>Sao chép link sản phẩm, dán vào ô trên cùng và nhấn "So sánh". Có thể dán nhiều link liên tiếp.</li>
-      <li>Sau 10–30 giây, kết quả được xếp từ rẻ nhất. "Giống" = cùng mẫu và thông số; với "Tương tự" hãy xem ghi chú (ví dụ khác màu, khác phiên bản).</li>
-      <li>Khi đã cài tiện ích trình duyệt, momo và Shopee cũng được tự động tìm và so sánh (trình duyệt mở một tab trong giây lát rồi tự đóng). Nếu chưa cài, các dòng chữ xanh ở cuối dùng để tìm trong trình duyệt.</li>
-      <li>Nhấp đúp vào một dòng để mở trang đó. Sắp xếp theo giá, đơn giá hoặc trang web bằng các nút phía trên bảng.</li>
-      <li><b>Đơn giá</b>: ứng dụng tính tổng số lượng từ tiêu đề (ví dụ "6 túi/thùng (90 tờ x 10 gói/túi)" = 5400 tờ) và hiện giá mỗi tờ, mỗi ml hoặc mỗi g, kèm % chênh lệch so với sản phẩm gốc. Hàng thùng, gói nhiều cái cũng so sánh công bằng.</li>
-    </ol>
+    <h3><span data-l="zh">方法一：貼網址比價</span><span data-l="en">Way 1: Paste a link</span><span data-l="vi">Cách 1: Dán link</span></h3>
+    <p><span data-l="zh"><b class="mk">1</b> 貼上商品網址　<b class="mk">2</b> 按「開始比價」（可以連續貼多個）</span><span data-l="en"><b class="mk">1</b> Paste the product link　<b class="mk">2</b> Click &quot;Compare&quot; (you can queue several)</span><span data-l="vi"><b class="mk">1</b> Dán link sản phẩm　<b class="mk">2</b> Nhấn &quot;So sánh&quot; (có thể dán nhiều link)</span></p>
+    <img data-l="zh" class="shot use" src="img/use-paste-zh.png" alt="paste a link">
+    <img data-l="en" class="shot use" src="img/use-paste-en.png" alt="paste a link">
+    <img data-l="vi" class="shot use" src="img/use-paste-vi.png" alt="paste a link">
     </div></div>
     <div class="st"><div class="stb">
-    <h3><span data-l="zh">Excel 紀錄</span><span data-l="en">Excel log</span><span data-l="vi">Lưu Excel</span></h3>
-    <p>
-      <span data-l="zh">每次結果自動存到「文件」資料夾的 Excel 檔，按「開啟 Excel」查看。Excel 開著時結果會先暫存，關閉後下次比價自動補寫。</span>
-      <span data-l="en">Results are saved automatically to an Excel file in your Documents folder; click "Open Excel" to view it. If the file is open, results are kept and written next time.</span>
-      <span data-l="vi">Kết quả tự động lưu vào file Excel trong thư mục Documents; nhấn "Mở Excel" để xem. Nếu file đang mở, kết quả được giữ lại và ghi vào lần sau.</span>
-    </p>
+    <h3><span data-l="zh">看結果（約 10～30 秒）</span><span data-l="en">Read the results (10–30 s)</span><span data-l="vi">Xem kết quả (10–30 giây)</span></h3>
+    <p><span data-l="zh"><b class="mk">3</b> 原商品和結論：哪裡最便宜、便宜多少　<b class="mk">4</b> 由便宜到貴排好，雙擊一列打開商品頁</span><span data-l="en"><b class="mk">3</b> The original and the verdict: where it's cheapest and by how much　<b class="mk">4</b> Sorted from cheapest; double-click a row to open it</span><span data-l="vi"><b class="mk">3</b> Sản phẩm gốc và kết luận: nơi rẻ nhất, rẻ hơn bao nhiêu　<b class="mk">4</b> Xếp từ rẻ nhất; nhấp đúp để mở trang</span></p>
+    <img data-l="zh" class="shot use" src="img/use-result-zh.png" alt="results">
+    <img data-l="en" class="shot use" src="img/use-result-en.png" alt="results">
+    <img data-l="vi" class="shot use" src="img/use-result-vi.png" alt="results">
+    <ul class="keys">
+      <li data-l="zh"><b>相同</b>＝同型號同規格；<b>相近</b>＝有差異，看備註（顏色、版本…）</li><li data-l="en"><b>Same</b> = same model and specs; <b>Similar</b> = something differs, see the note (color, version…)</li><li data-l="vi"><b>Giống</b> = cùng mẫu và thông số; <b>Tương tự</b> = có khác biệt, xem ghi chú (màu, phiên bản…)</li>
+      <li data-l="zh"><b>單價</b>：換算成每 ml、每抽、每 g，整箱、多入組也能公平比</li><li data-l="en"><b>Unit price</b>: per ml, sheet or g, so boxes and multipacks compare fairly</li><li data-l="vi"><b>Đơn giá</b>: theo ml, tờ hoặc g, so sánh công bằng cả hàng thùng, gói nhiều cái</li>
+      <li data-l="zh">灰字＝同品牌其他容量、同類商品，給你參考</li><li data-l="en">Grey rows = same brand in other sizes, or similar products, for reference</li><li data-l="vi">Dòng chữ xám = cùng hãng khác dung lượng hoặc sản phẩm cùng loại, để tham khảo</li>
+    </ul>
     </div></div>
     <div class="st"><div class="stb">
-    <h3><span data-l="zh">瀏覽器擴充</span><span data-l="en">Browser extension</span><span data-l="vi">Tiện ích trình duyệt</span></h3>
-    <p>
-      <span data-l="zh">裝了擴充，momo、蝦皮才能自動搜尋比對，商品頁也能一鍵送進程式。請看下方的 <a href="#extension">擴充安裝教學</a>。</span>
-      <span data-l="en">The extension lets the app search momo and Shopee automatically, and send product pages with one click. See the <a href="#extension">extension guide</a> below.</span>
-      <span data-l="vi">Tiện ích giúp ứng dụng tự tìm trên momo và Shopee, và gửi trang sản phẩm chỉ với một cú nhấp. Xem <a href="#extension">hướng dẫn cài tiện ích</a> bên dưới.</span>
-    </p>
+    <h3><span data-l="zh">自動存到 Excel</span><span data-l="en">Saved to Excel</span><span data-l="vi">Tự lưu vào Excel</span></h3>
+    <p><span data-l="zh">每次結果存在「文件」資料夾，按「開啟 Excel」查看。</span><span data-l="en">Every result goes to your Documents folder; click &quot;Open Excel&quot; to view.</span><span data-l="vi">Mỗi kết quả lưu trong thư mục Documents; nhấn &quot;Mở Excel&quot; để xem.</span></p>
+    </div></div>
+    <div class="st"><div class="stb">
+    <h3><span data-l="zh">方法二：用擴充比價</span><span data-l="en">Way 2: Use the extension</span><span data-l="vi">Cách 2: Dùng tiện ích</span></h3>
+    <p><span data-l="zh">在商品頁 <b class="mk">1</b> 點擴充圖示 → <b class="mk">2</b>「送這個網頁去比價」，或按右鍵 →「送到價格比對程式」。有裝擴充，momo、蝦皮也會自動一起比。</span><span data-l="en">On a product page <b class="mk">1</b> click the extension icon → <b class="mk">2</b> &quot;Send this page to compare&quot;, or right-click → &quot;Send to Price Compare&quot;. With the extension, momo and Shopee are compared too.</span><span data-l="vi">Trên trang sản phẩm <b class="mk">1</b> nhấn biểu tượng tiện ích → <b class="mk">2</b> &quot;Gửi trang này để so sánh&quot;, hoặc nhấp chuột phải → &quot;Gửi tới So sánh giá&quot;. Có tiện ích, momo và Shopee cũng được so sánh.</span></p>
+    <img data-l="zh" class="shot use" src="img/use-ext-zh.png" alt="extension">
+    <img data-l="en" class="shot use" src="img/use-ext-en.png" alt="extension">
+    <img data-l="vi" class="shot use" src="img/use-ext-vi.png" alt="extension">
+    <p class="tip"><span data-l="zh">還沒裝擴充？看下面的 <a href="#extension">擴充安裝教學</a>，只要裝一次。</span><span data-l="en">Not installed yet? See the <a href="#extension">extension setup</a> below; you only do it once.</span><span data-l="vi">Chưa cài? Xem <a href="#extension">hướng dẫn cài tiện ích</a> bên dưới; chỉ cài một lần.</span></p>
     </div></div></div>
   </div>
 </section>
