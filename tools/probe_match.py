@@ -61,3 +61,4 @@ json.dump({"cases": out, "rec": REC}, open("probe_data.json", "w", encoding="utf
 # apparel 2
 # apparel 3
 # viral 1
+# viral 2

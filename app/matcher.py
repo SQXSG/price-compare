@@ -129,6 +129,8 @@ CATEGORIES = [
     # 家電：同品牌的吹風機和電風扇不是同一種東西
     ("hairdryer", "B", ["吹風機", "負離子吹風機"]),
     ("fan", "B", ["電風扇", "循環扇", "立扇", "吊扇"]),
+    ("neck_fan", "B", ["掛脖風扇", "頸掛風扇", "掛頸風扇", "掛脖冷風扇", "圍脖風扇", "neck fan"]),
+    ("massage_gun", "B", ["筋膜槍", "按摩槍"]),
     ("vacuum", "B", ["吸塵器", "掃地機"]),
     ("air", "B", ["空氣清淨機", "除濕機", "加濕器", "清淨機"]),
     ("coffee_machine", "B", ["膠囊咖啡機", "義式咖啡機", "美式咖啡機", "咖啡機", "磨豆機"]),
@@ -157,7 +159,11 @@ def categories(s: str) -> dict:
             hit = w in n
         if hit:
             found[c] = lv
-            n = n.replace(w, " ")
+            n = n.replace(w, "\x00" + c + "\x00")
+    # 「開心果巧克力」「草莓牛奶」：兩個種類字連在一起時，後面那個才是商品，前面的是口味
+    for a_, b_ in re.findall(r"\x00(\w+?)\x00\x00(\w+?)\x00", n):
+        if a_ != b_ and a_ in found and n.count("\x00" + a_ + "\x00") == 1 and found[a_] == found.get(b_):
+            del found[a_]
     return found
 
 
@@ -329,6 +335,9 @@ GENERIC_LATIN = {"usb", "type", "typec", "led", "lcd", "wifi", "pd", "qc", "otg"
 CLOTHING = {"top", "outer", "bottom", "dress", "underwear", "socks", "shoes", "hat"}
 
 
+CONDITION_RE = re.compile(r"福利品|福利機|展示品|展示機|二手|中古|拆封|整新|九成新|九五成新|近全新|庫存品|瑕疵")
+
+
 def article_codes(s: str) -> set:
     """鞋子、衣服的數字貨號：「31015219」「310152-01」→ {"31015219", "31015201"}"""
     n = unicodedata.normalize("NFKC", s or "")
@@ -487,6 +496,7 @@ KNOWN_BRANDS = [
     "統一", "光泉", "味全", "義美", "天仁", "萬歲牌", "台糖", "遠洋", "湖池屋", "維力", "味丹", "康寶", "樂事", "品客",
     "卡迪那", "可果美", "桂格", "雀巢", "初鹿", "瑞穗", "林鳳營", "福樂", "金蘭", "新東陽", "同榮", "老騾子", "張君雅",
     "盛香珍", "華元", "掬水軒", "健康時刻", "池上", "三好米", "中興米", "和秋", "曾拌麵", "老媽拌麵", "大同醬油",
+    "pop mart", "popmart", "泡泡瑪特", "stanley", "glolux", "火星計畫", "chocozen", "owala", "iwalk",
     "茶裏王", "天福", "京盛宇", "lay's", "pringles", "calbee", "卡樂比", "glico", "固力果", "meiji", "明治",
 ]
 
@@ -506,6 +516,8 @@ def find_brand(title: str) -> str:
             pos = m.start() if m else -1
         else:
             pos = n.find(b)
+            if b == "小米" and re.match(r"小米(?:蘭|粥|酒|椒|麻糬|糕)", n[pos:]):
+                pos = -1  # 「小米蘭」「小米粥」不是小米這個牌子
         if pos >= 0:
             hits.append((pos, -len(b), b))
     return min(hits)[2] if hits else ""
@@ -687,6 +699,8 @@ def build_queries(product: dict) -> list:
     out = []
     for q in qs:
         q = re.sub(r"\s+", " ", SEARCH_NOISE.sub(" ", q)).strip()
+        # 聯名的「Labubu x Pronounce」：x 不拿去搜
+        q = re.sub(r"(?<=[a-z0-9])\s+[x×](?:\s+(?=[a-z])|$)", " ", q).strip()
         q = fix_compounds(q, name)
         if q and q not in out:
             out.append(q)
@@ -763,7 +777,7 @@ def classify(orig: dict, cand_title: str, cand_price=None) -> tuple[float, str, 
 def _color_text(n: str) -> str:
     # 「藍牙」的藍、「咖啡豆」的咖啡不是顏色
     # 「925純銀」「K金」是材質不是顏色
-    return re.sub(r"藍[牙芽]|咖啡(?!色)|純銀|925銀|銀飾|銀(?=項鍊|項鏈|手鍊|手鏈|耳環|戒指|手環)|\d*k金|黃金|白金", "", n)
+    return re.sub(r"藍[牙芽]|咖啡(?!色)|純銀|925銀|銀飾|銀(?=項鍊|項鏈|手鍊|手鏈|耳環|戒指|手環)|\d*k金|黃金|白金|紅外線|紫外線|美白|白板|黑板|紅酒|白酒|紅包|黑膠|藍光|綠茶|紅茶|黑糖|白鐵|黑科技|白噪音|灰塵|粉塵|粉底|蜜粉|奶粉|麵粉", "", n)
 
 
 def _score(orig: dict, cand_title: str, cand_price=None):
@@ -859,8 +873,7 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
         notes.append(t("n_color"))
-        if (main_category(o_name) | main_category(cand_title)) & CLOTHING:
-            s = min(s, 0.69)  # 衣服鞋子換顏色：同款不同色，算「相近」
+        s = min(s, 0.69)  # 同款不同色：算「相近」
     elif len(o_col) >= 2 and len(c_col) >= 2 and o_col != c_col and not model_hit and t("n_colorway") not in near0:
         near0.append(t("n_colorway"))  # 黑灰 vs 黑白：配色不同
 
@@ -873,6 +886,10 @@ def _score(orig: dict, cand_title: str, cand_price=None):
     os_, cs = specs(o_name), specs(cand_title)
     o_cat0, c_cat0 = main_category(o_name), main_category(cand_title)
     both = o_cat0 & c_cat0
+    # 福利品、展示品、二手：跟全新的不是同一個價格基準，最多算「相近」
+    oc_, cc_ = CONDITION_RE.search(on), CONDITION_RE.search(cn)
+    if bool(oc_) != bool(cc_):
+        near0.append(t("n_condition", s=(cc_ or oc_).group(0)))
     near = near0  # 不算「不同規格」，但最多只算「相近」的差異（螢幕尺寸、刀長差一點）
     mon_match = False
     if both & {"monitor"}:
