@@ -1,5 +1,44 @@
 [
   {
+    "version": "1.3.9",
+    "date": "2026-12-12",
+    "zh": [
+      "食物：「3罐」「3入」「100G/3罐」「3罐1組」寫法不同也算同一個數量；x1盒 和 x12盒、16/箱 和 40包/箱、整箱 48 罐都會分開",
+      "食物：口味不同（豆豉、香辣、海苔鹽…）最多算「相近」並寫在備註；米的品種不同（越光、長秈、香米）也一樣；食物不再比顏色",
+      "學生用品：新增後背包、筆袋、計算機、檯燈等種類；「自動鉛筆(0.5mm筆芯)」不再被當成筆芯，「平板筆電後背包」不再被當成平板",
+      "很短的型號（例如修正帶 CX4）搜尋時會加上種類，不會搜到同名的汽車零件；PD040 這類型號看得懂了",
+      "原商品沒寫數量、對方寫「10入組」「15包」時會標出容量不同；頁數（80頁 vs 60頁）也會比較",
+      "其他修正：「期間限定*45g」不再被當成 45 入；打蛋器不再被當成麵類；新增泡麵、米、牛奶、洋芋片、茶葉、堅果、罐頭等食物種類"
+    ],
+    "en": [
+      "Food: \"3 cans\", \"3 pcs\", \"100G/3罐\" and \"3罐1組\" count as the same quantity; x1 vs x12 boxes, 16 vs 40 per case and 48-can cases are kept apart",
+      "Food: a different flavor (black bean, spicy, seaweed salt…) is at most \"similar\" and noted; so is a different rice variety; colors are not compared for food",
+      "School supplies: new types backpack, pencil case, calculator and desk lamp; mechanical pencils listing \"0.5mm lead\" are no longer taken as lead refills, and laptop backpacks no longer as tablets",
+      "Very short model numbers (e.g. CX4 correction tape) are searched with the product type, so same-named car parts are not matched; models like PD040 are recognized",
+      "When the original has no quantity and another listing says \"10-pack\" or \"15 packs\", it is noted as a different size; page counts (80 vs 60) are compared",
+      "Other fixes: \"limited *45g\" is no longer 45 pieces; whisks are no longer noodles; new food types such as instant noodles, rice, milk, chips, tea, nuts and canned food"
+    ],
+    "vi": [
+      "Thực phẩm: \"3 lon\", \"3 cái\", \"100G/3罐\", \"3罐1組\" được tính cùng số lượng; hộp x1 và x12, thùng 16 và 40 gói, thùng 48 lon được tách riêng",
+      "Thực phẩm: khác hương vị (đậu đen, cay, rong biển muối…) tối đa là \"tương tự\" và có ghi chú; khác giống gạo cũng vậy; thực phẩm không so màu",
+      "Đồ dùng học sinh: thêm loại ba lô, hộp bút, máy tính bỏ túi, đèn bàn; bút chì kim ghi \"ruột 0.5mm\" không còn bị coi là ruột bút, ba lô laptop không còn bị coi là máy tính bảng",
+      "Mã mẫu rất ngắn (vd băng xóa CX4) được tìm kèm loại sản phẩm, không ra phụ tùng ô tô trùng tên; nhận ra mã như PD040",
+      "Khi sản phẩm gốc không ghi số lượng mà bên kia ghi \"bộ 10\", \"15 gói\" thì ghi chú khác dung lượng; so cả số trang (80 và 60)",
+      "Sửa khác: \"期間限定*45g\" không còn là 45 cái; máy đánh trứng không còn bị coi là mì; thêm các loại thực phẩm như mì gói, gạo, sữa, khoai tây chiên, trà, hạt, đồ hộp"
+    ],
+    "short": {
+      "zh": [
+        "食物、學生用品比對優化"
+      ],
+      "en": [
+        "Better matching for food and school supplies"
+      ],
+      "vi": [
+        "So khớp tốt hơn cho thực phẩm và đồ dùng học sinh"
+      ]
+    }
+  },
+  {
     "version": "1.3.8",
     "date": "2026-12-11",
     "zh": [
