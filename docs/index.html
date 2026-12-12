@@ -152,6 +152,7 @@
   /* 使用教學：圖片教學、紅色數字對應圖上的標記 */
   .shot.use { max-width: 760px; width: 100%; margin: 6px 0 14px; }
   b.mk { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 13px; vertical-align: 1px; margin-right: 2px; }
+  p.then { margin-top: -4px; }
   ul.keys { padding-left: 20px; margin: 0; color: var(--mut); } ul.keys li { margin-bottom: 4px; } ul.keys b { color: var(--tx); }
   /* 提示框：紅色＝注意、藍色＝小技巧 */
   .note, .tip { border-left: 0; border-radius: 10px; padding: 12px 16px 12px 44px; position: relative; }
@@ -304,16 +305,10 @@
     <div class="tl"><div class="st"><div class="stb">
     <h3><span data-l="zh">方法一：貼網址比價</span><span data-l="en">Way 1: Paste a link</span><span data-l="vi">Cách 1: Dán link</span></h3>
     <p><span data-l="zh"><b class="mk">1</b> 貼上商品網址　<b class="mk">2</b> 按「開始比價」（可以連續貼多個）</span><span data-l="en"><b class="mk">1</b> Paste the product link　<b class="mk">2</b> Click &quot;Compare&quot; (you can queue several)</span><span data-l="vi"><b class="mk">1</b> Dán link sản phẩm　<b class="mk">2</b> Nhấn &quot;So sánh&quot; (có thể dán nhiều link)</span></p>
+    <p class="then"><span data-l="zh"><b class="mk">3</b> 原商品和結論：哪裡最便宜、便宜多少　<b class="mk">4</b> 由便宜到貴排好，雙擊一列打開商品頁</span><span data-l="en"><b class="mk">3</b> The original and the verdict: where it's cheapest and by how much　<b class="mk">4</b> Sorted from cheapest; double-click a row to open it</span><span data-l="vi"><b class="mk">3</b> Sản phẩm gốc và kết luận: nơi rẻ nhất, rẻ hơn bao nhiêu　<b class="mk">4</b> Xếp từ rẻ nhất; nhấp đúp để mở trang</span></p>
     <img data-l="zh" class="shot use" src="img/use-paste-zh.png" alt="paste a link">
     <img data-l="en" class="shot use" src="img/use-paste-en.png" alt="paste a link">
     <img data-l="vi" class="shot use" src="img/use-paste-vi.png" alt="paste a link">
-    </div></div>
-    <div class="st"><div class="stb">
-    <h3><span data-l="zh">看結果（約 10～30 秒）</span><span data-l="en">Read the results (10–30 s)</span><span data-l="vi">Xem kết quả (10–30 giây)</span></h3>
-    <p><span data-l="zh"><b class="mk">3</b> 原商品和結論：哪裡最便宜、便宜多少　<b class="mk">4</b> 由便宜到貴排好，雙擊一列打開商品頁</span><span data-l="en"><b class="mk">3</b> The original and the verdict: where it's cheapest and by how much　<b class="mk">4</b> Sorted from cheapest; double-click a row to open it</span><span data-l="vi"><b class="mk">3</b> Sản phẩm gốc và kết luận: nơi rẻ nhất, rẻ hơn bao nhiêu　<b class="mk">4</b> Xếp từ rẻ nhất; nhấp đúp để mở trang</span></p>
-    <img data-l="zh" class="shot use" src="img/use-result-zh.png" alt="results">
-    <img data-l="en" class="shot use" src="img/use-result-en.png" alt="results">
-    <img data-l="vi" class="shot use" src="img/use-result-vi.png" alt="results">
     <ul class="keys">
       <li data-l="zh"><b>相同</b>＝同型號同規格；<b>相近</b>＝有差異，看備註（顏色、版本…）</li><li data-l="en"><b>Same</b> = same model and specs; <b>Similar</b> = something differs, see the note (color, version…)</li><li data-l="vi"><b>Giống</b> = cùng mẫu và thông số; <b>Tương tự</b> = có khác biệt, xem ghi chú (màu, phiên bản…)</li>
       <li data-l="zh"><b>單價</b>：換算成每 ml、每抽、每 g，整箱、多入組也能公平比</li><li data-l="en"><b>Unit price</b>: per ml, sheet or g, so boxes and multipacks compare fairly</li><li data-l="vi"><b>Đơn giá</b>: theo ml, tờ hoặc g, so sánh công bằng cả hàng thùng, gói nhiều cái</li>
@@ -321,16 +316,18 @@
     </ul>
     </div></div>
     <div class="st"><div class="stb">
-    <h3><span data-l="zh">自動存到 Excel</span><span data-l="en">Saved to Excel</span><span data-l="vi">Tự lưu vào Excel</span></h3>
-    <p><span data-l="zh">每次結果存在「文件」資料夾，按「開啟 Excel」查看。</span><span data-l="en">Every result goes to your Documents folder; click &quot;Open Excel&quot; to view.</span><span data-l="vi">Mỗi kết quả lưu trong thư mục Documents; nhấn &quot;Mở Excel&quot; để xem.</span></p>
-    </div></div>
-    <div class="st"><div class="stb">
+
     <h3><span data-l="zh">方法二：用擴充比價</span><span data-l="en">Way 2: Use the extension</span><span data-l="vi">Cách 2: Dùng tiện ích</span></h3>
     <p><span data-l="zh">在商品頁 <b class="mk">1</b> 點擴充圖示 → <b class="mk">2</b>「送這個網頁去比價」，或按右鍵 →「送到價格比對程式」。有裝擴充，momo、蝦皮也會自動一起比。</span><span data-l="en">On a product page <b class="mk">1</b> click the extension icon → <b class="mk">2</b> &quot;Send this page to compare&quot;, or right-click → &quot;Send to Price Compare&quot;. With the extension, momo and Shopee are compared too.</span><span data-l="vi">Trên trang sản phẩm <b class="mk">1</b> nhấn biểu tượng tiện ích → <b class="mk">2</b> &quot;Gửi trang này để so sánh&quot;, hoặc nhấp chuột phải → &quot;Gửi tới So sánh giá&quot;. Có tiện ích, momo và Shopee cũng được so sánh.</span></p>
     <img data-l="zh" class="shot use" src="img/use-ext-zh.png" alt="extension">
     <img data-l="en" class="shot use" src="img/use-ext-en.png" alt="extension">
     <img data-l="vi" class="shot use" src="img/use-ext-vi.png" alt="extension">
     <p class="tip"><span data-l="zh">還沒裝擴充？看下面的 <a href="#extension">擴充安裝教學</a>，只要裝一次。</span><span data-l="en">Not installed yet? See the <a href="#extension">extension setup</a> below; you only do it once.</span><span data-l="vi">Chưa cài? Xem <a href="#extension">hướng dẫn cài tiện ích</a> bên dưới; chỉ cài một lần.</span></p>
+    </div></div>
+    <div class="st"><div class="stb">
+
+    <h3><span data-l="zh">自動存到 Excel</span><span data-l="en">Saved to Excel</span><span data-l="vi">Tự lưu vào Excel</span></h3>
+    <p><span data-l="zh">每次結果存在「文件」資料夾，按「開啟 Excel」查看。</span><span data-l="en">Every result goes to your Documents folder; click &quot;Open Excel&quot; to view.</span><span data-l="vi">Mỗi kết quả lưu trong thư mục Documents; nhấn &quot;Mở Excel&quot; để xem.</span></p>
     </div></div></div>
   </div>
 </section>
