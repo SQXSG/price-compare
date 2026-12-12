@@ -254,6 +254,27 @@ def test_student_1212():
     assert M.classify(l, "Philips 飛利浦 66239 品昊 LED護眼檯燈(PD049)", 1800)[0] < 0.45
 
 
+def test_apparel_1212():
+    sh = {"name": "慢跑鞋 Darter Pro 男鞋 女鞋 黑 灰 基本款 輕量 緩震 運動鞋 31015219", "price": 1580, "brand": ""}
+    s, n, _ = M.classify(sh, "慢跑鞋 Darter Pro 男鞋 黑 白 基本款 輕量 緩震 運動鞋 310152-01", 1380)
+    assert s < 0.7 and "配色不同" in n
+    assert M.classify(sh, "慢跑鞋 Darter Pro Archive 男鞋 米色 灰 運動鞋 310974-03", 1580)[0] < 0.45
+    assert M.classify(sh, "Puma 慢跑鞋 Darter Pro 男鞋 女鞋 黑 灰 基本款 輕量 緩震 運動鞋 31015219", 1469)[0] >= 0.7
+    assert M.classify({"name": "厚底 運動拖鞋", "price": 699, "brand": ""}, "VERVE穩定厚底透氣雙帶運動拖鞋 女鞋", 790)[0] < 0.7
+    top = {"name": "女裝 圓領落肩短袖上衣 (多色任選)", "price": 387, "brand": ""}
+    assert M.classify(top, "女裝 超輕量涼感拼接短袖上衣 (多色任選)", 300)[0] < 0.7
+    assert M.classify(top, "GIORDANO 女裝 圓領落肩短袖上衣 (多色任選)", 387)[0] >= 0.7
+    j = {"name": "熱銷印刷小Logo保暖飛行夾克外套-黑色", "price": 3512, "brand": ""}
+    assert M.classify(j, "TOMMY 熱銷印刷小Logo保暖飛行夾克外套-卡其色", 3091)[0] < 0.7
+    p = {"name": "工作褲 牛仔工作褲 側袋牛仔褲 直筒工作褲 彈力 口袋款 M-4L 2色 現貨 #3849", "price": 399, "brand": ""}
+    assert not M.model_codes(p["name"]) and "4l" not in " ".join(M.build_queries(p)) and not M.specs(p["name"])
+    assert M.classify(p, "台灣現貨 牛仔褲 直筒牛仔褲 牛仔長褲 彈力 水洗 2色 M-4L#3760", 399)[0] < 0.45
+    assert M.classify(p, "工作褲 牛仔工作褲 牛仔褲 丹寧 彈力 口袋款 M-4L 多色 現貨【NoMorre】#3849", 399)[0] >= 0.7
+    assert "顏色" not in M.classify({"name": "純銀項鍊 十字架 925純銀 PN8068", "price": 1980, "brand": ""},
+                                   "維克維娜 簡約十字架925純銀項鍊", 1599)[1]
+    assert M.build_queries({"name": "【Dc】紅色系唯美短款美甲貼片 24入/盒 凝膠美甲", "brand": ""})[0] == "美甲貼片"
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
