@@ -377,7 +377,7 @@ def rice_variety(s: str) -> set:
 
 FOOD = {"noodles", "rice", "milk", "milk_powder", "chips", "tea_leaves", "tea_drink", "nuts", "canned", "chocolate",
         "coffee_beans", "drip_coffee", "coffee_capsule", "instant_coffee"}
-FOOD_FLAVORS = sorted(["原味", "香辣", "麻辣", "辣味", "微辣", "小辣", "大辣", "勁辣", "豆豉", "海苔鹽", "海苔", "鹽味",
+FOOD_FLAVORS = sorted(["原味", "香辣", "麻辣", "辣味", "微辣", "小辣", "大辣", "勁辣", "豆豉", "豆鼓", "海苔鹽", "海苔", "鹽味",
                        "唐辛子", "起司", "起士", "巧克力", "草莓", "香草", "抹茶", "咖哩", "沙茶", "蒜味", "蒜香", "蔥燒",
                        "蔥油", "黑胡椒", "椒鹽", "燒烤", "烤肉", "番茄", "檸檬", "蜂蜜", "黑糖", "紅豆", "芝麻", "香菇",
                        "牛肉", "豬肉", "雞肉", "鮮蝦", "海鮮", "蚵仔", "炸醬", "榨菜", "酸菜", "藤椒", "椒麻", "無調味",
@@ -871,7 +871,8 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         ov = set().union(*(os_.pop(k) for k in ok_))
         cv = set().union(*(cs.pop(k) for k in ck_))
         os_["入"], cs["入"] = ov, cv
-    diff = [u for u in os_ if u in cs and not (os_[u] & cs[u])]
+    # 數量（入、罐、盒…）看最大的那個：「100gx3罐/組 x16組 共48罐」是整箱，不是 3 罐
+    diff = [u for u in os_ if u in cs and (max(os_[u]) != max(cs[u]) if u in COUNT_KEYS else not (os_[u] & cs[u]))]
     before_spec = s
     if diff:
         s *= 0.6
