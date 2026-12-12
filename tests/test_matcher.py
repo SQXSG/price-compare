@@ -192,6 +192,23 @@ def test_v138_domain():
     assert "10000mah 行動電源" in M.build_queries({"name": "自帶線行動電源 10000 口袋版", "brand": ""})
 
 
+
+def test_food_1212():
+    # 數量：「*16/箱」「三入組」
+    o = {"name": "【和秋x白沙屯聯名款】增量30% 麻醬麵*16/箱(網紅推薦)", "price": 1280, "brand": ""}
+    assert M.guess_brand(o) == "和秋" and M.build_queries(o)[0] == "麻醬麵"
+    assert M.classify(o, "【和秋x白沙屯聯名款】增量30% 麻醬麵*12/箱", 1280)[2].startswith("variant")
+    r = {"name": "鴨間稻有機越光白米3kg", "price": 490, "brand": ""}
+    assert M.classify(r, "鴨間稻有機越光白米-三入組(3kg/包)", 1426)[2].startswith("variant")
+    # 口味不同最多相近；食物不看顏色
+    e = {"name": "紅燒鰻100gx3罐", "price": 129, "brand": ""}
+    s1, n1, _ = M.classify(e, "豆豉紅燒鰻(100gX3罐)", 139)
+    assert s1 < 0.7 and "口味不同" in n1 and "顏色" not in n1
+    assert M.classify(e, "遠洋牌紅燒鰻 100Gx3罐", 129)[0] >= 0.7
+    # 〔〕括號
+    assert "〔" not in " ".join(M.build_queries({"name": "休閒盒裝堅果x1盒 〔綜合纖果36g x5包/盒〕", "brand": ""}))
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):
