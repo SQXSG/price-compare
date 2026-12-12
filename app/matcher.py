@@ -14,7 +14,7 @@ NOISE = [
 ACCESSORY = ["保護殼", "保護套", "保護貼", "玻璃貼", "手機殼", "殼", "皮套", "收納", "充電線", "傳輸線",
              "替換", "耳塞", "耳套", "貼膜", "支架", "轉接", "配件", "掛繩", "清潔", "包膜", "濾網", "濾芯",
              "case", "cover", "滑鼠墊", "腕托", "鍵帽", "保護膜", "底座", "收納包", "副廠", "相容", "適用"]
-UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|瓶|件|組|代|抽|張|捲|公升|毫升|公克|公斤)"
+UNITS = r"(gb|tb|mb|ml|mah|mm|cm|kg|hz|oz|l|g|w|v|吋|寸|入|片|顆|包|罐|瓶|盒|袋|件|組|代|抽|張|捲|公升|毫升|公克|公斤)"
 SPEC_RE = re.compile(r"(\d+(?:\.\d+)?)\s*" + UNITS + r"(?![a-wyz])")  # 「90抽x10包」的 x 不算單位的一部分
 LATIN_RE = re.compile(r"[a-z0-9][a-z0-9\-./+]*[a-z0-9]|[a-z0-9]")
 CJK_RE = re.compile(r"[一-鿿]+")
@@ -37,6 +37,7 @@ CATEGORIES = [
     # (種類, 等級, 關鍵字)
     ("case", "A", ["保護殼", "手機殼", "保護套", "皮套", "防摔殼", "case", "cover"]),
     ("protector", "A", ["保護貼", "玻璃貼", "保護膜", "螢幕貼", "鏡頭貼", "貼膜"]),
+    ("kitchen_tool", "A", ["打蛋器", "攪拌器", "攪拌棒", "攪拌機", "打蛋機"]),
     ("screen_filter", "A", ["螢幕護目鏡", "護目鏡", "防窺片", "防窺膜", "抗藍光片", "濾藍光片"]),
     ("strap", "A", ["錶帶", "腕帶", "掛繩", "手機繩", "strap"]),
     ("bag", "A", ["收納包", "收納盒", "收納袋", "保護包", "攜行包", "電腦包", "包包"]),
@@ -104,6 +105,18 @@ CATEGORIES = [
     ("shampoo", "B", ["洗髮精", "洗髮乳", "潤髮乳", "護髮乳"]),
     ("body_wash", "B", ["沐浴乳", "沐浴露", "沐浴精"]),
     ("tissue", "B", ["衛生紙", "面紙", "抽取式", "廚房紙巾", "濕紙巾"]),
+    # 食物
+    ("noodles", "B", ["泡麵", "速食麵", "杯麵", "碗麵", "拉麵", "乾麵", "麻醬麵", "拌麵", "意麵", "烏龍麵", "冬粉", "米粉",
+                      "麵線", "義大利麵", "刀削麵", "關廟麵"]),
+    ("rice", "B", ["越光米", "白米", "糙米", "胚芽米", "壽司米", "香米", "蓬萊米", "有機米", "台梗", "長秈米", "紫米", "黑米"]),
+    ("milk", "B", ["保久乳", "鮮乳", "鮮奶", "牛乳", "牛奶", "調味乳", "優酪乳", "豆漿", "燕麥奶"]),
+    ("milk_powder", "B", ["奶粉"]),
+    ("chips", "B", ["洋芋片", "薯片", "玉米片", "蝦味先", "餅乾", "米果", "爆米花", "仙貝"]),
+    ("tea_leaves", "B", ["烏龍茶葉", "茶葉", "茶包", "高山茶", "包種茶", "鐵觀音", "東方美人", "金萱茶", "茶禮"]),
+    ("tea_drink", "B", ["茶飲", "瓶裝茶", "飲料"]),
+    ("nuts", "B", ["綜合堅果", "堅果", "杏仁果", "腰果", "核桃", "夏威夷豆", "開心果", "纖果", "花生"]),
+    ("canned", "B", ["罐頭", "紅燒鰻", "鮪魚罐", "肉醬罐", "肉燥罐", "花瓜", "麵筋罐"]),
+    ("chocolate", "B", ["巧克力"]),
     # 家電：同品牌的吹風機和電風扇不是同一種東西
     ("hairdryer", "B", ["吹風機", "負離子吹風機"]),
     ("fan", "B", ["電風扇", "循環扇", "立扇", "吊扇"]),
@@ -174,7 +187,7 @@ def brand_forms(brand: str) -> set:
 
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKC", s or "").lower().replace("銹", "鏽")
-    s = re.sub(r"[【】\[\]（）()「」『』<>《》|｜/\\,，、:：!！?？~～*★☆♥❤#＃+]", " ", s)
+    s = re.sub(r"[【】\[\]（）()「」『』<>《》〔〕〈〉|｜/\\,，、:：!！?？~～*★☆♥❤#＃+]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -207,8 +220,17 @@ def specs(s: str) -> dict:
     n = norm(re.sub(r"(\d+)\s*\+\s*(\d+)(?=\s*[抽張片顆粒錠枚入])", lambda m: str(int(m.group(1)) + int(m.group(2))), raw))
     for v, u in SPEC_RE.findall(n):
         d.setdefault(u, set()).add(float(v))
+    # 「麻醬麵*16/箱」「三入組」「兩罐」：中文、星號寫的數量
+    for v in re.findall(r"(?<=[\u4e00-\u9fff])\s*[*x×]\s*(\d{1,3})(?![\d.])"
+                        r"(?!\s*(?:mg|kg|g|ml|l|cc|公克|公斤|毫升|公升|克))", raw.lower()):
+        if int(v) > 1:
+            d.setdefault("入", set()).add(float(v))
+    zh = {"一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10, "十二": 12}
+    for w in re.findall(r"(十二|[一二兩三四五六七八九十])\s*(?:入|包|罐|瓶|盒|袋)組?", n):
+        if zh[w] > 1:
+            d.setdefault("入", set()).add(float(zh[w]))
     # 「1.6kgx6」「500ml*24」的 x6 是幾入（箱購 6 包 vs 3 包不是同一個商品）
-    for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆|包|袋|盒|罐|瓶)\s*[x*×]\s*(\d{1,3})(?!\d)", n):
+    for v in re.findall(r"(?:kg|g|ml|l|公升|毫升|公克|公斤|抽|片|張|顆|包|袋|盒|罐|瓶)\s*[x*×]\s*(\d{1,3})(?!\d)", n + " " + raw.lower()):
         d.setdefault("入", set()).add(float(v))
     cats = categories(s)
     # 螢幕：「27型」是 27 吋；只寫「144」是 144Hz（賣家的默契省略）
@@ -279,7 +301,7 @@ _UNISEX = re.compile(r"男女|中性(?!筆)|unisex|情侶")
 NO_BRAND = re.compile(r"無品牌|no ?brand|mit|台灣製|台灣製造|自有品牌|副廠|通用")
 # 「容量」類的單位：同品牌同種類只差這些，就是同一款的不同容量
 CAPACITY_UNITS = ["gb", "tb", "mb", "mah", "ml", "毫升", "l", "公升", "g", "公克", "kg", "公斤", "oz",
-                  "抽", "入", "片", "顆", "包", "罐", "瓶", "張", "捲"]
+                  "抽", "入", "片", "顆", "包", "罐", "瓶", "盒", "袋", "張", "捲"]
 SPEC_PRIORITY = ["tb", "gb", "mah", "w", "吋", "寸", "ml", "毫升", "l", "公升", "kg", "公斤", "g", "公克", "mm", "cm",
                  "抽", "入", "片", "顆", "包", "罐", "瓶", "件", "組"]
 
@@ -342,6 +364,35 @@ def origins(s: str) -> set:
 def roast(s: str) -> str:
     n = norm(s)
     return next((k for k, ws in ROASTS if any(w in n for w in ws)), "")
+
+
+COUNT_KEYS = {"入", "包", "罐", "瓶", "盒", "袋"}
+RICE_VARIETIES = ["越光", "長秈", "香米", "糙米", "胚芽", "壽司", "蓬萊", "台稉", "台梗", "紫米", "黑米", "糯米", "在來"]
+
+
+def rice_variety(s: str) -> set:
+    n = norm(s)
+    return {w for w in RICE_VARIETIES if w in n}
+
+
+FOOD = {"noodles", "rice", "milk", "milk_powder", "chips", "tea_leaves", "tea_drink", "nuts", "canned", "chocolate",
+        "coffee_beans", "drip_coffee", "coffee_capsule", "instant_coffee"}
+FOOD_FLAVORS = sorted(["原味", "香辣", "麻辣", "辣味", "微辣", "小辣", "大辣", "勁辣", "豆豉", "豆鼓", "海苔鹽", "海苔", "鹽味",
+                       "唐辛子", "起司", "起士", "巧克力", "草莓", "香草", "抹茶", "咖哩", "沙茶", "蒜味", "蒜香", "蔥燒",
+                       "蔥油", "黑胡椒", "椒鹽", "燒烤", "烤肉", "番茄", "檸檬", "蜂蜜", "黑糖", "紅豆", "芝麻", "香菇",
+                       "牛肉", "豬肉", "雞肉", "鮮蝦", "海鮮", "蚵仔", "炸醬", "榨菜", "酸菜", "藤椒", "椒麻", "無調味",
+                       "低糖", "高鈣", "米漿", "麥芽", "咖啡", "果汁", "蘋果", "芒果", "香蕉", "鳳梨", "葡萄", "水蜜桃",
+                       "柚子", "梅子", "鹹蛋黃", "煙燻", "照燒", "蜂蜜芥末", "酸辣"], key=len, reverse=True)
+
+
+def food_flavors(s: str) -> set:
+    n = norm(s)
+    found = set()
+    for f in FOOD_FLAVORS:
+        if f in n:
+            found.add(f)
+            n = n.replace(f, " ")
+    return found
 
 
 # 不能拆開搜尋的詞（「咖啡機」不能只搜「咖啡」，「馬桶塞」不能只搜「馬桶」）
@@ -410,6 +461,10 @@ KNOWN_BRANDS = [
     "starbucks", "ucc", "louisa", "nespresso", "nescafe", "lavazza", "illy", "星巴克", "路易莎", "伯朗", "西雅圖", "金車",
     "zwilling", "wmf", "kai", "global", "雙人牌", "貝印", "佐竹", "藤次郎", "delonghi", "迪朗奇", "aoc", "viewsonic",
     "benq", "gigabyte", "優派", "明基", "技嘉",
+    "統一", "光泉", "味全", "義美", "天仁", "萬歲牌", "台糖", "遠洋", "湖池屋", "維力", "味丹", "康寶", "樂事", "品客",
+    "卡迪那", "可果美", "桂格", "雀巢", "初鹿", "瑞穗", "林鳳營", "福樂", "金蘭", "新東陽", "同榮", "老騾子", "張君雅",
+    "盛香珍", "華元", "掬水軒", "健康時刻", "池上", "三好米", "中興米", "和秋", "曾拌麵", "老媽拌麵", "大同醬油",
+    "茶裏王", "天福", "京盛宇", "lay's", "pringles", "calbee", "卡樂比", "glico", "固力果", "meiji", "明治",
 ]
 
 
@@ -444,7 +499,10 @@ def guess_brand(product: dict) -> str:
         return known
     # 標題開頭的【…】常常是品牌，但也常常是賣場的標語（【現貨】【高評價】【3C驗證】），要排除
     for m in re.finditer(r"[【\[]([^】\]]{2,20})[】\]]", name[:40]):
-        cand = m.group(1).strip()
+        # 「和秋x白沙屯聯名款」：聯名款取前面的品牌
+        cand = re.split(r"\s*[x×]\s*(?=[\u4e00-\u9fff])|聯名", m.group(1).strip())[0].strip()
+        if len(cand) < 2:
+            continue
         n = norm(cand)
         if not NO_BRAND.search(n) and not any(w in n for w in NOISE) and not SHOP_TAG.search(n) \
                 and not categories(cand) and not SPEC_RE.search(n) and not re.search(r"\d", n):
@@ -740,8 +798,10 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         s = min(1.0, s + 0.05 * min(shared, 3))
 
     # 「藍牙」「藍芽」的藍不是顏色
-    o_col = {c for c in COLORS if c in _color_text(on)}
-    c_col = {c for c in COLORS if c in _color_text(cn)}
+    food = bool((main_category(o_name) | main_category(cand_title)) & FOOD)
+    # 食物不看顏色（白米、紅燒、黑糖的顏色字不是顏色）
+    o_col = set() if food else {c for c in COLORS if c in _color_text(on)}
+    c_col = set() if food else {c for c in COLORS if c in _color_text(cn)}
     o_col.discard("鈦"); c_col.discard("鈦")
     if o_col and c_col and not (o_col & c_col):
         s *= 0.8
@@ -786,6 +846,16 @@ def _score(orig: dict, cand_title: str, cand_price=None):
         if oo and co and not (oo & co):
             s *= 0.6
             notes.append(t("n_origin", s="、".join(sorted(co))))
+    if both & FOOD:
+        # 口味不同（紅燒鰻 vs 豆豉紅燒鰻、海苔鹽 vs 唐辛子）：最多算「相近」
+        of, cf = food_flavors(o_name), food_flavors(cand_title)
+        if cf - of:
+            near.append(t("n_flavor", s="、".join(sorted(cf - of))))
+    if "rice" in both:
+        # 越光米 vs 長秈米 vs 只寫「白米」：品種不同最多算「相近」
+        vo, vc = rice_variety(o_name), rice_variety(cand_title)
+        if vo != vc:
+            near.append(t("n_variety", s="、".join(sorted(vc ^ vo)) or "-"))
     if both & COFFEE:
         ro, rc = roast(o_name), roast(cand_title)
         if ro and rc and ro != rc:
@@ -793,9 +863,16 @@ def _score(orig: dict, cand_title: str, cand_price=None):
             notes.append(t("n_roast"))
     # 一邊寫「225g x4包」、另一邊只寫「225g/包」：另一邊是 1 包
     for a_, b_ in ((os_, cs), (cs, os_)):
-        if "入" in a_ and "入" not in b_ and (a_.keys() & b_.keys() & {"g", "ml"}):
+        if "入" in a_ and not (b_.keys() & COUNT_KEYS) and (a_.keys() & b_.keys() & {"g", "ml"}):
             b_["入"] = {1.0}
-    diff = [u for u in os_ if u in cs and not (os_[u] & cs[u])]
+    # 「16/箱」vs「40包/箱」、「3罐」vs「3入」：兩邊數量的寫法不同時，當成同一種「入」來比
+    ok_, ck_ = os_.keys() & COUNT_KEYS, cs.keys() & COUNT_KEYS
+    if ok_ and ck_ and not (ok_ & ck_):
+        ov = set().union(*(os_.pop(k) for k in ok_))
+        cv = set().union(*(cs.pop(k) for k in ck_))
+        os_["入"], cs["入"] = ov, cv
+    # 數量（入、罐、盒…）看最大的那個：「100gx3罐/組 x16組 共48罐」是整箱，不是 3 罐
+    diff = [u for u in os_ if u in cs and (max(os_[u]) != max(cs[u]) if u in COUNT_KEYS else not (os_[u] & cs[u]))]
     before_spec = s
     if diff:
         s *= 0.6
