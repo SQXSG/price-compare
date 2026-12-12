@@ -132,13 +132,23 @@
   .st.two .stb > img.shot { grid-column: 2; grid-row: 1 / span 20; margin-top: 4px; max-width: 100% !important; }
   @media (max-width: 760px) { .st.two .stb { display: block; } .tl { padding-left: 42px; } .st::before { left: -42px; width: 32px; height: 32px; font-size: 15px; } .tl::before { left: 15px; } }
   /* 步驟裡的編號清單：小圓圈數字 */
-  .stb ol, section#download ol, section#api ol { list-style: none; padding-left: 0; counter-reset: li; }
-  .stb ol > li, section#download ol > li, section#api ol > li { position: relative; padding-left: 36px; margin-bottom: 10px; counter-increment: li; }
-  .stb ol > li::before, section#download ol > li::before, section#api ol > li::before { content: counter(li); position: absolute; left: 0; top: 2px;
-    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--dot); color: var(--h); font-size: 13px; font-weight: 700;
-    display: flex; align-items: center; justify-content: center; background: var(--surf); }
-  .stb ol.marks > li::before { content: ""; width: 8px; height: 8px; border: 0; background: var(--dot); top: 10px; left: 8px; }
-  .stb ol.marks > li { padding-left: 26px; }
+  .stb ol { padding-left: 22px; }
+  .stb ol > li { margin-bottom: 8px; }
+  .stb ol.marks { list-style: none; padding-left: 0; }
+  .stb ol.marks > li { position: relative; padding-left: 26px; }
+  .stb ol.marks > li::before { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); top: 10px; left: 8px; }
+  /* 數字圈只用在「擴充安裝教學」；其他教學的時間軸用小圓點 */
+  .tl:not(.num) .st::before { content: ""; width: 16px; height: 16px; left: -39.5px; top: 9px; }
+  /* 「使用教學 → 瀏覽器擴充」的線一路接到下面的「擴充安裝教學」 */
+  #guide, #extension { overflow: hidden; }
+  #guide .tl::before { bottom: -400px; }
+  #extension .chain { position: relative; padding-left: 50px; }
+  #extension .chain::before { content: ""; position: absolute; left: 18px; top: -400px; bottom: 30px; width: 3px; border-radius: 2px;
+    background: color-mix(in srgb, var(--dot) 60%, transparent); }
+  #extension .chain .tl { padding-left: 0; margin-left: 0; }
+  #extension .chain .tl::before { display: none; }
+  #extension .chain .st::before { left: -50px; }
+  @media (max-width: 760px) { #extension .chain { padding-left: 42px; } #extension .chain::before { left: 15px; } #extension .chain .st::before { left: -42px; } .tl:not(.num) .st::before { left: -34.5px; } }
   /* 提示框：紅色＝注意、藍色＝小技巧 */
   .note, .tip { border-left: 0; border-radius: 10px; padding: 12px 16px 12px 44px; position: relative; }
   .note { background: var(--note); border: 1px solid color-mix(in srgb, var(--pay) 35%, transparent); }
@@ -331,6 +341,7 @@
 
 <section id="extension">
   <div class="wrap">
+    <div class="chain">
     <h2><span data-l="zh">擴充安裝教學（Chrome / Edge）</span><span data-l="en">Extension setup (Chrome / Edge)</span><span data-l="vi">Cài tiện ích (Chrome / Edge)</span></h2>
     <p>
       <span data-l="zh">momo、蝦皮等網站不讓程式直接讀取。裝好擴充後，程式會請擴充在你的瀏覽器搜尋 momo、蝦皮並一起比對；在瀏覽器打開商品頁按一下，也能把頁面送進程式比價。只要裝一次。</span>
@@ -338,7 +349,7 @@
       <span data-l="vi">Một số trang (momo, Shopee…) chặn chương trình. Với tiện ích, ứng dụng nhờ trình duyệt tìm trên momo và Shopee rồi so sánh kết quả; bạn cũng có thể gửi trang sản phẩm chỉ với một cú nhấp. Chỉ cần cài một lần.</span>
     </p>
 
-    <div class="tl"><div class="st two"><div class="stb">
+    <div class="tl num"><div class="st two"><div class="stb">
     <h3><span data-l="zh">桌面上的擴充資料夾</span><span data-l="en">The extension folder on your desktop</span><span data-l="vi">Thư mục tiện ích trên màn hình</span></h3>
     <p>
       <span data-l="zh">安裝完成後，<b>桌面</b>會出現一個叫 <code>價格比對擴充</code> 的資料夾，這就是擴充。<b>請不要刪除或移動它</b>，瀏覽器會一直從這裡讀取。（找不到時：程式「設定」→ 按 <b>開啟擴充資料夾</b>。）</span>
@@ -395,31 +406,32 @@
     <img class="shot small" src="img/ext-3-popup.png" alt="popup">
 
     </div></div></div>
+    </div>
     <h3><span data-l="zh">常見狀況</span><span data-l="en">Troubleshooting</span><span data-l="vi">Xử lý sự cố</span></h3>
     <ul class="faq" data-l="zh">
       <li><b>打不開價格比對程式</b>確認已用安裝程式安裝；或先手動開啟程式再按一次。瀏覽器詢問時要按「開啟」。</li>
       <li><b>配對碼錯誤</b>程式是 v1.3 以前的舊版，請下載最新版安裝。</li>
       <li><b>這個分頁不是一般網頁</b>要在商品頁上按，新分頁或設定頁不行。</li>
-      <li><b>更新程式</b>程式「設定」→「檢查更新」，有裝擴充時會另開一個視窗顯示更新日誌、問完自動關閉，有新版會詢問是否更新，按「是」就會自動下載安裝並重新打開，桌面的擴充資料夾也會一起更新，擴充會自動重新載入。如果擴充沒有更新，到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 即可。</li>
+      <li><b>更新程式</b>程式「設定」→「檢查更新」，有裝擴充時會另開一個網頁檢查版本、查好就自動關閉，有新版會詢問是否更新，按「是」就會自動下載安裝並重新打開，桌面的擴充資料夾也會一起更新，擴充會自動重新載入。如果擴充沒有更新，到 <code>chrome://extensions</code> 按擴充上的重新整理 ⟳ 即可。</li>
       <li><b>清除比價紀錄</b>「設定」→「Excel 與擴充連線」→「清除 Excel 紀錄」，會刪除所有比價紀錄（無法復原），下次比價會重新建立。請先關閉 Excel。</li>
       <li><b>momo、蝦皮還是只顯示藍字連結</b>確認擴充有開啟、Chrome 或 Edge 是預設瀏覽器。程式開著時第一次叫醒擴充沒成功，之後就不再自動開分頁，從擴充送一次網頁就會恢復。</li>
       <li><b>從 1.1.4 以前的版本升級</b>舊擴充是從程式資料夾載入的，請先移除舊擴充，再照步驟 2 從桌面的 <code>價格比對擴充</code> 重新載入。</li>
     </ul>
     <ul class="faq" data-l="en">
-      <li><b>Could not open Price Compare</b>make sure it was installed with the installer, or open the app manually and try again. Click "Open" when the browser asks.</li>
-      <li><b>Wrong pairing code</b>the app is older than v1.3 — install the latest version.</li>
-      <li><b>Not a normal web page</b>use it on a product page, not a new tab or settings page.</li>
-      <li><b>Updating</b>in the app, Settings → "Check for updates". If there's a new version, click "Yes" and it downloads, installs and reopens by itself; the extension folder on your desktop is updated too and the extension reloads automatically. If the extension didn't update, click reload ⟳ on it in <code>chrome://extensions</code>.</li>
-      <li><b>momo / Shopee still show only blue links</b>make sure the extension is on and Chrome or Edge is your default browser. If waking the extension fails once, the app stops opening wake tabs until you send a page from the extension.</li>
-      <li><b>Upgrading from 1.1.4 or earlier</b>the old extension was loaded from the app folder. Remove it, then load <code>Price Compare Extension</code> from the desktop as in step 2.</li>
+      <li><b>Could not open Price Compare</b>Make sure it was installed with the installer, or open the app manually and try again. Click "Open" when the browser asks.</li>
+      <li><b>Wrong pairing code</b>The app is older than v1.3 — install the latest version.</li>
+      <li><b>Not a normal web page</b>Use it on a product page, not a new tab or settings page.</li>
+      <li><b>Updating</b>In the app, Settings → "Check for updates". If there's a new version, click "Yes" and it downloads, installs and reopens by itself; the extension folder on your desktop is updated too and the extension reloads automatically. If the extension didn't update, click reload ⟳ on it in <code>chrome://extensions</code>.</li>
+      <li><b>momo / Shopee still show only blue links</b>Make sure the extension is on and Chrome or Edge is your default browser. If waking the extension fails once, the app stops opening wake tabs until you send a page from the extension.</li>
+      <li><b>Upgrading from 1.1.4 or earlier</b>The old extension was loaded from the app folder. Remove it, then load <code>Price Compare Extension</code> from the desktop as in step 2.</li>
     </ul>
     <ul class="faq" data-l="vi">
-      <li><b>Không mở được So sánh giá</b>hãy chắc chắn đã cài bằng trình cài đặt, hoặc mở ứng dụng thủ công rồi thử lại. Nhấn "Mở" khi trình duyệt hỏi.</li>
-      <li><b>Sai mã ghép nối</b>ứng dụng cũ hơn v1.3 — hãy cài phiên bản mới nhất.</li>
-      <li><b>Không phải trang web thông thường</b>dùng trên trang sản phẩm, không phải tab mới hay trang cài đặt.</li>
-      <li><b>Cập nhật</b>trong ứng dụng, Cài đặt → "Kiểm tra cập nhật". Nếu có bản mới, nhấn "Có" và ứng dụng tự tải, cài và mở lại; thư mục tiện ích trên màn hình cũng được cập nhật và tiện ích tự tải lại. Nếu tiện ích chưa cập nhật, nhấn tải lại ⟳ trong <code>chrome://extensions</code>.</li>
-      <li><b>momo / Shopee vẫn chỉ hiện link xanh</b>kiểm tra tiện ích đang bật và Chrome hoặc Edge là trình duyệt mặc định. Nếu đánh thức tiện ích thất bại một lần, ứng dụng sẽ ngừng mở tab cho đến khi bạn gửi một trang từ tiện ích.</li>
-      <li><b>Nâng cấp từ 1.1.4 trở về trước</b>tiện ích cũ được tải từ thư mục ứng dụng. Hãy xóa nó, rồi tải <code>Tien ich So sanh gia</code> từ màn hình như bước 2.</li>
+      <li><b>Không mở được So sánh giá</b>Hãy chắc chắn đã cài bằng trình cài đặt, hoặc mở ứng dụng thủ công rồi thử lại. Nhấn "Mở" khi trình duyệt hỏi.</li>
+      <li><b>Sai mã ghép nối</b>Ứng dụng cũ hơn v1.3 — hãy cài phiên bản mới nhất.</li>
+      <li><b>Không phải trang web thông thường</b>Dùng trên trang sản phẩm, không phải tab mới hay trang cài đặt.</li>
+      <li><b>Cập nhật</b>Trong ứng dụng, Cài đặt → "Kiểm tra cập nhật". Nếu có bản mới, nhấn "Có" và ứng dụng tự tải, cài và mở lại; thư mục tiện ích trên màn hình cũng được cập nhật và tiện ích tự tải lại. Nếu tiện ích chưa cập nhật, nhấn tải lại ⟳ trong <code>chrome://extensions</code>.</li>
+      <li><b>momo / Shopee vẫn chỉ hiện link xanh</b>Kiểm tra tiện ích đang bật và Chrome hoặc Edge là trình duyệt mặc định. Nếu đánh thức tiện ích thất bại một lần, ứng dụng sẽ ngừng mở tab cho đến khi bạn gửi một trang từ tiện ích.</li>
+      <li><b>Nâng cấp từ 1.1.4 trở về trước</b>Tiện ích cũ được tải từ thư mục ứng dụng. Hãy xóa nó, rồi tải <code>Tien ich So sanh gia</code> từ màn hình như bước 2.</li>
     </ul>
   </div>
 </section>
