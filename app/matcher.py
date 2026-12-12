@@ -27,7 +27,7 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "hero", "se", "air", 
             "濕式", "平版", "迷你", "加大", "加長", "兒童", "嬰兒", "成人", "低脂", "全脂", "無糖", "微糖"}
 NOT_MODEL = re.compile(r"x\d+|\d+x\d*|[\d.]+[a-z]{1,3}\d*[x*]\d+[a-z入包盒瓶罐]*"
                        # 介面、標準不是型號（USB3.2、Gen1、WiFi6、藍牙5.0、DDR4、PD3.0、4K、5G）
-                       r"|[\d.]+(ms|hz|mhz|ghz|fps|nits?|dpi|ppi|db|rpm|bit|mbps|gbps|cd)|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d.*|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
+                       r"|[\d.]+(ms|hz|mhz|ghz|fps|nits?|dpi|ppi|db|rpm|bit|mbps|gbps|cd)|(\d+[gt]b?)+|r\d+n|[\d.\-/]+(ml|mm|cm|g|kg|w|mah|l|gb|入)?|usb\d.*|gen\d.*|wi-?fi\d.*|bt\d.*|ddr\d.*|pd\d(\.\d)?|pd\d{2,3}w|qc\d.*|hdmi\d.*|dp\d.*|\d+k|\d+g|uhs-?\d.*|v\d+|u\d|a\d|c\d+")
 
 
 # 商品種類：同品牌、同輸出（例如 100W）時，行動電源和充電線的名稱很像，要先分清楚是哪一種東西。

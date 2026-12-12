@@ -248,6 +248,10 @@ def test_student_1212():
     p = {"name": "B5活頁紙(大格內頁)26孔/80頁(DALL08008)", "price": 63, "brand": ""}
     assert "10入" in M.classify(p, "【10入組】Double A B5活頁紙26孔/80頁(大格內頁)", 680)[1]
     assert "60頁" in M.classify(p, "B5可撕式活頁紙26孔/60頁(1包)", 65)[1]
+    # PD040 是型號（PD3.0、PD20W 才是快充規格）
+    l = {"name": "酷雅 66140 LED護眼檯燈-皓月白(PD040)", "price": 1399, "brand": ""}
+    assert M.model_codes(l["name"]) == {"pd040"} and not M.model_codes("PD3.0 PD20W 充電頭")
+    assert M.classify(l, "Philips 飛利浦 66239 品昊 LED護眼檯燈(PD049)", 1800)[0] < 0.45
 
 
 if __name__ == "__main__":
